@@ -2014,7 +2014,7 @@ function xbox(id){
   b.tabIndex=0;
   const toggle=()=>{ const nv=!val(id); setVal(id,nv); b.classList.toggle('on',nv); b.setAttribute('aria-checked',nv?'true':'false'); flash(); };
   b.onclick=toggle;
-  b.onkeydown=(e)=>{ if(e.key===' '||e.key==='Enter'){e.preventDefault();toggle();} };
+  b.onkeydown=(e)=>{ if(e.key===' '||e.key==='Enter'){e.preventDefault();b.click();} };
   return b;
 }
 function labeledBox(id,label){
@@ -2023,6 +2023,30 @@ function labeledBox(id,label){
   const l=document.createElement('span'); l.className='lab'; l.textContent=label;
   w.appendChild(l);
   return w;
+}
+
+function appendFinalAnswer(pass, fid){
+  const yesId=fid+'_pass_yes';
+  const noId=fid+'_pass_no';
+  const yes=labeledBox(yesId,'Yes');
+  const no=labeledBox(noId,'No');
+  const choices=[[yesId,yes],[noId,no]];
+  choices.forEach(([id,wrap])=>{
+    const box=wrap.firstElementChild;
+    box.setAttribute('aria-label',wrap.lastElementChild.textContent);
+    wrap.onclick=()=>{
+      choices.forEach(([choiceId,choiceWrap])=>{
+        const checked=choiceId===id;
+        const choiceBox=choiceWrap.firstElementChild;
+        setVal(choiceId,checked);
+        choiceBox.classList.toggle('on',checked);
+        choiceBox.setAttribute('aria-checked',String(checked));
+      });
+      flash();
+    };
+    box.onclick=null;
+    pass.appendChild(wrap);
+  });
 }
 
 function buildPaper(fid){
@@ -2066,8 +2090,7 @@ function buildPaper(fid){
   /* pass bar */
   const pass=document.createElement('div'); pass.className='passbar';
   const pl=document.createElement('span'); pl.textContent=f.passLabel; pass.appendChild(pl);
-  pass.appendChild(labeledBox(f.id+'_pass_yes','Yes'));
-  pass.appendChild(labeledBox(f.id+'_pass_no','No'));
+  appendFinalAnswer(pass,f.id);
   paper.appendChild(pass);
 
   /* signatures — signature line auto-mirrors the printed name in cursive */
@@ -2841,6 +2864,17 @@ function reportPickerModal(){
     if(!free && sel.length && !normalizeSharedJobNo()){
       alert('Enter the Job Number on the report first.\n\nEvery submitted report needs a Job Number so the office can match it to the job.');
       return;
+    }
+    if(!free){
+      const missingAnswer=sel.filter(id=>{
+        const store=ALLVALUES[id]||{};
+        return Boolean(store[id+'_pass_yes'])===Boolean(store[id+'_pass_no']);
+      });
+      if(missingAnswer.length){
+        const names=missingAnswer.map(id=>shortName(FORMS.find(f=>f.id===id)));
+        alert('Select exactly one answer (Yes or No) to the final question on each of these reports:\n\n'+names.join('\n'));
+        return;
+      }
     }
     // Validate ONLY the reports being submitted (not every form).
     const problems=validateDeficiencyTypes(sel);
