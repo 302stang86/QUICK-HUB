@@ -302,11 +302,11 @@ body>*{position:relative;z-index:1;}
 <div class="gate hide" id="gateView">
   <section class="panel">
     <h2>Sign in</h2>
-    <p class="lead">Use the work email your manager set up for you.</p>
+    <p class="lead">Use the email on your account.</p>
     <div id="gateMsg"></div>
     <div class="field">
       <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="username" inputmode="email" placeholder="name@firedefense.com">
+      <input id="email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com">
     </div>
     <div class="field">
       <label for="pw">Password</label>
@@ -370,8 +370,8 @@ const TYPES = [
 ];
 const PTO = "pto";
 
-// >>> CHANGE THIS to your real work email domain before you share the link. <<<
-const ALLOWED_EMAIL_DOMAINS = ["firedefense.com"];
+// Accounts on these domains that predate approval status keep their access.
+const COMPANY_EMAIL_DOMAINS = ["firedefense.com"];
 
 const COVERAGE_WARN_AT = 2; // warn when this many techs are off the same day
 
@@ -524,15 +524,12 @@ function setGateMode(m){
   $("#toRegister").textContent = m === "register" ? "Back to sign in" : "Create your account";
   $("#pw").setAttribute("autocomplete", m === "register" ? "new-password" : "current-password");
   $("#gateMsg").innerHTML = m === "register"
-    ? `<div class="msg warn">Register with your work email. Your manager sets your PTO days after you sign up.</div>`
+    ? `<div class="msg warn">Register with your email. A manager approves your account and sets your PTO days.</div>`
     : "";
 }
 
 async function doRegister(email, pw){
   const name = $("#fullName").value.trim();
-  const domain = (email.split("@")[1] || "").toLowerCase();
-  if (!ALLOWED_EMAIL_DOMAINS.includes(domain))
-    return gateMsg(`Use your work email. Only ${ALLOWED_EMAIL_DOMAINS.join(" or ")} addresses can register.`, "err");
   if (name.split(" ").filter(Boolean).length < 2) return gateMsg("Enter your first and last name.", "err");
   if (pw.length < 8) return gateMsg("Pick a password of at least eight (8) characters.", "err");
   gateMsg('Creating your account <span class="spin"></span>', "warn");
@@ -587,7 +584,8 @@ async function onAuth(user){
       await setDoc(ref, {
         name: pendingName || user.displayName || user.email.split("@")[0],
         email: user.email,
-        role: "tech",
+        role: ADMIN_EMAILS_TO.includes(String(user.email).toLowerCase()) ? "admin" : "new",
+        status: ADMIN_EMAILS_TO.includes(String(user.email).toLowerCase()) ? "approved" : "pending",
         active: true,
         createdAt: serverTimestamp()
       });
@@ -596,6 +594,18 @@ async function onAuth(user){
   }
 
   profile = { id:user.uid, ...snap.data() };
+  const mail = String(user.email || "").toLowerCase();
+  const company = COMPANY_EMAIL_DOMAINS.includes(mail.split("@")[1] || "");
+  const approved = ADMIN_EMAILS_TO.includes(mail) || profile.role === "admin" ||
+    profile.status === "approved" || (!profile.status && company);
+  if (!approved){
+    const denied = profile.status === "denied";
+    $("#pendingView h2").textContent = denied ? "Access denied" : "Waiting for approval";
+    $("#pendingView p").textContent = denied
+      ? "An administrator has turned off your access. Contact your manager."
+      : "Your account is set up and waiting for an administrator to approve it. Reload this page after you are approved.";
+    show("pendingView"); return;
+  }
   try{ if(window.FDEC_ID) FDEC_ID.rememberMe(user.uid, profile.name, profile.email||user.email); }catch(e){}
   $("#whoami").textContent = `${profile.name} · ${profile.role === "admin" ? "Administrator" : isReviewer() ? "Manager" : "Technician"}`;
   show("appView");

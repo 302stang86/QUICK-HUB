@@ -31,8 +31,8 @@ const firebaseConfig = {
 
 /* Accounts that are always admin, even before a role is set. */
 const ADMIN_EMAILS = ["mp1@firedefense.com", "302stang86@gmail.com", "wh1@firedefense.com"];
-/* Who may register: work email, plus any admin address above. */
-const ALLOWED_DOMAINS = ["firedefense.com"];
+/* Anyone may register with any email. New accounts start as pending and get no
+   access until an administrator approves them. */
 
 /* Fallback page access, used until Administration saves config/permissions.
    Admin is always allowed regardless of this map. */
@@ -74,11 +74,7 @@ const db   = getFirestore(app);
 try { enableIndexedDbPersistence(db).catch(function(){}); } catch(e){}
 (window.__fdecWaiters = window.__fdecWaiters || []).push(function(){ return waitForPendingWrites(db); });
 
-const emailAllowed = e => {
-  e = String(e||"").toLowerCase();
-  if (ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(e)) return true;
-  return ALLOWED_DOMAINS.includes((e.split("@")[1]||"").toLowerCase());
-};
+const emailValid = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e||""));
 const isAdminEmail = e => ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(String(e||"").toLowerCase());
 
 let resolveReady;
@@ -134,10 +130,10 @@ function loginUI(msg){
   const reg = mode === "register";
   overlay(`
     <h2 style="margin:0 0 4px;font-size:18px;">${reg ? "Create your account" : "Sign in"}</h2>
-    <p style="margin:0 0 16px;font-size:13px;color:#55606e;">Use your firedefense.com work email.</p>
+    <p style="margin:0 0 16px;font-size:13px;color:#55606e;">${reg ? "Register with your email. An administrator approves new accounts." : "Use the email on your account."}</p>
     ${msg ? `<div style="background:#fdecec;color:#6b211d;border:1px solid #e3b2b4;border-radius:7px;padding:9px 11px;font-size:13px;margin-bottom:12px;">${msg}</div>` : ""}
     ${reg ? `<input id="fdec-name" type="text" placeholder="First and last name" autocomplete="name" style="${styleField}">` : ""}
-    <input id="fdec-email" type="email" placeholder="name@firedefense.com" autocomplete="username" style="${styleField}">
+    <input id="fdec-email" type="email" placeholder="name@example.com" autocomplete="username" style="${styleField}">
     <input id="fdec-pw" type="password" placeholder="Password" autocomplete="${reg?"new-password":"current-password"}" style="${styleField}">
     <button id="fdec-go" style="${styleBtn}">${reg ? "Create account" : "Sign in"}</button>
     <div style="display:flex;justify-content:space-between;margin-top:14px;">
@@ -152,7 +148,7 @@ function loginUI(msg){
   if (rb) rb.onclick = async () => {
     const email = (document.getElementById("fdec-email").value||"").trim().toLowerCase();
     if (!email) return loginUI("Enter your email first, then request a reset.");
-    if (!emailAllowed(email)) return loginUI("Use your firedefense.com work email.");
+    if (!emailValid(email)) return loginUI("Enter a valid email address.");
     try {
       const id = email.replace(/[^a-z0-9]+/g, "_");
       await setDoc(doc(db, "passwordResets", id), {
@@ -175,7 +171,7 @@ async function submit(){
   const email = (document.getElementById("fdec-email").value||"").trim();
   const pw = document.getElementById("fdec-pw").value;
   if (!email || !pw) return loginUI("Enter your email and password.");
-  if (!emailAllowed(email)) return loginUI("Use your firedefense.com work email.");
+  if (!emailValid(email)) return loginUI("Enter a valid email address.");
   try {
     if (mode === "register"){
       const name = (document.getElementById("fdec-name").value||"").trim();
@@ -237,11 +233,6 @@ onAuthStateChanged(auth, async (user) => {
     state.profile = null; state.isAdmin = false;
     if (PAGE) loginUI();                 // full-page gate shows login
     if (!booted){ booted = true; resolveReady(state); }  // hub resolves so it can show its own login via PAGE=home
-    return;
-  }
-  if (!emailAllowed(user.email)){
-    await signOut(auth);
-    loginUI("That account is not a firedefense.com email.");
     return;
   }
   state.profile = await loadProfile(user);
