@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NICET Registration &amp; Exam Guide | FDEC Quick Hub</title>
+  <style>
+    :root {
+      --primary: #0b3d5c;
+      --accent: #1a6a9a;
+      --light: #e8f1f8;
+      --border: #c5d6e4;
+      --text: #1a1a1a;
+      --muted: #555;
+      --success: #1b7a3d;
+      --warn: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.6;
+      color: var(--text);
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 1.5rem;
+      background: #f7f9fb;
+    }
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 1.75rem 1.5rem;
+      border-radius: 10px;
+      margin-bottom: 2rem;
+    }
+    header h1 {
+      margin: 0 0 0.4rem;
+      font-size: 1.65rem;
+    }
+    header p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.95rem;
+    }
+    nav.toc {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+    }
+    nav.toc h2 {
+      margin: 0 0 0.6rem;
+      font-size: 1.05rem;
+      color: var(--primary);
+    }
+    nav.toc ol {
+      margin: 0;
+      padding-left: 1.3rem;
+    }
+    nav.toc a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    nav.toc a:hover { text-decoration: underline; }
+    section {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    h2 {
+      color: var(--primary);
+      margin-top: 0;
+      border-bottom: 2px solid var(--light);
+      padding-bottom: 0.4rem;
+      font-size: 1.35rem;
+    }
+    h3 {
+      color: var(--accent);
+      margin-top: 1.4rem;
+      font-size: 1.1rem;
+    }
+    h4 {
+      margin-bottom: 0.35rem;
+      color: var(--text);
+    }
+    p, li { font-size: 0.95rem; }
+    .note {
+      background: var(--light);
+      border-left: 4px solid var(--accent);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.9rem;
+    }
+    .warn {
+      background: #fff7ed;
+      border-left: 4px solid var(--warn);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.9rem;
+    }
+    .success {
+      background: #ecfdf5;
+      border-left: 4px solid var(--success);
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.7rem;
+      text-align: left;
+    }
+    th {
+      background: var(--light);
+      color: var(--primary);
+    }
+    ol.steps {
+      padding-left: 1.4rem;
+    }
+    ol.steps > li {
+      margin-bottom: 0.7rem;
+    }
+    ol.steps > li strong {
+      color: var(--primary);
+    }
+    ul { padding-left: 1.3rem; }
+    a { color: var(--accent); }
+    code, .url {
+      background: #eef2f6;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.88em;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 2rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .scroll{overflow-x:auto}
+    @media print {
+      body { background: white; padding: 0; }
+      section, nav.toc, header { break-inside: avoid; }
+    }
+  </style>
+  <meta name="fdec-page-title" content="NICET Exam Guide">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1B2A4A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Quick Hub">
+  <style>
+    body{max-width:none;margin:0;padding:0;background:transparent;}
+    .bg-layer{position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#0e1a30 0%,#152c4c 100%);}
+    main{max-width:900px;margin:0 auto;padding:1.25rem 16px calc(40px + env(safe-area-inset-bottom));}
+    .intro{margin:4px 2px 18px;color:#dbe6f4;}
+    .intro h1{font-size:1.5rem;margin:.2rem 0 6px;color:#fff;font-weight:800;}
+    .intro p{margin:0;color:#aebdd2;font-size:.95rem;max-width:660px;}
+    a.hubback{display:inline-block;margin-bottom:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.42);color:#fff;text-decoration:none;font:700 12px/1 Arial,Helvetica,sans-serif;padding:7px 12px;border-radius:8px;}
+    a.hubback:hover{background:rgba(255,255,255,.26);}
+    footer{color:#90a2bd;border-top-color:rgba(255,255,255,.18);}
+    @media print{.bg-layer{display:none}a.hubback{display:none}main{max-width:none;padding:0}body{background:#fff}footer{color:#555}}
+  </style>
+</head>
+<body>
+<div class="bg-layer"></div>
+<main>
+<div class="intro">
+  <a class="hubback" href="nicet-study.html">&larr; Study guides</a>
+  <h1>NICET Registration &amp; Exam Guide</h1>
+  <p>Register with the National Institute for Certification in Engineering Technologies (NICET), enter your work history, add and schedule your exam, and prepare for test day. Covers Inspection and Testing of Water-Based Systems (ITWBS) Levels I, II and III.</p>
+</div>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#levels">Check the requirements for your level</a></li>
+    <li><a href="#register">Create your NICET account</a></li>
+    <li><a href="#add">Add the exam to your dashboard and pay</a></li>
+    <li><a href="#history">Enter your work history</a></li>
+    <li><a href="#verify">Request verification and finalize</a></li>
+    <li><a href="#schedule">Schedule, reschedule or cancel</a></li>
+    <li><a href="#testday">Prepare for test day</a></li>
+    <li><a href="#allowed">Know what you can use during the exam</a></li>
+    <li><a href="#online">Take Level I online</a></li>
+    <li><a href="#after">Get results, retest and keep your certification</a></li>
+  </ol>
+</nav>
+
+<section id="levels">
+  <h2>1. Check the requirements for your level</h2>
+  <div class="scroll"><table>
+    <tr><th></th><th>Level I</th><th>Level II</th><th>Level III</th></tr>
+    <tr><th>Title</th><td>Technician Trainee</td><td>Associate Engineering Technician</td><td>Engineering Technician</td></tr>
+    <tr><th>Exams to pass</th><td>Level I</td><td>Levels I and II</td><td>Levels I, II and III</td></tr>
+    <tr><th>Questions and time</th><td>115 questions, 125 minutes</td><td>168 questions, 185 minutes</td><td>145 questions, 155 minutes</td></tr>
+    <tr><th>Total experience</th><td>At least six (6) months with water-based systems</td><td>At least two (2) years</td><td>At least five (5) years</td></tr>
+    <tr><th>Direct inspection and testing of existing systems</th><td>No separate minimum</td><td>At least one (1) year</td><td>At least three (3) years</td></tr>
+    <tr><th>Maintenance and repair that may count</th><td>Counts toward the total</td><td>Up to one (1) year</td><td>Up to two (2) years</td></tr>
+    <tr><th>Supervisor performance verification</th><td>All 11 Level I measures</td><td>All Level I and II measures</td><td>All Level I, II and III measures</td></tr>
+    <tr><th>Personal recommendation</th><td>Not required</td><td>Not required</td><td>Required</td></tr>
+    <tr><th>Application fee</th><td>$235</td><td>$325</td><td>$380</td></tr>
+    <tr><th>Where you can test</th><td>Test center or online</td><td>Test center only</td><td>Test center only</td></tr>
+  </table></div>
+  <p>Up to three (3) months of related activity (installation or acceptance testing, government enforcement, insurance review, layout or fire alarm inspection) may count. This three (3) month limit applies across all levels.</p>
+  <div class="note">You may apply and test before NICET reviews your experience. Certification is awarded only after you meet every requirement for the level.</div>
+</section>
+
+<section id="register">
+  <h2>2. Create your NICET account</h2>
+  <ol class="steps">
+    <li>Open <a href="https://nicet.useclarus.com/login" target="_blank" rel="noopener">nicet.useclarus.com/login</a>.</li>
+    <li>If you have ever applied or tested with NICET, log in to that account or reset the password. Do not create a second profile.</li>
+    <li>If you are new, select the registration (basic profile) link.</li>
+    <li>Enter your first and last name exactly as they appear on your identification (ID). A mismatch can keep you out of the exam.</li>
+    <li>Enter your contact information and save.</li>
+    <li>Allow email from <code>nicet-noreply@useclarus.com</code> and check your junk folder.</li>
+  </ol>
+</section>
+
+<section id="add">
+  <h2>3. Add the exam to your dashboard and pay</h2>
+  <p>The left menu has "Home," "Apply," "My Certifications," "Messages," "Schedule," "Results," "Pearson" and "Manage your CPD."</p>
+  <h3>Add the certification card</h3>
+  <ol class="steps">
+    <li>Log in and select "Apply."</li>
+    <li>Search or page through the cards for "Inspection and Testing of Water-Based Systems" at your level. Do not pick "Water-Based Systems Layout," which is a different certification.</li>
+    <li>Select the green "Save to Home" button. The card now shows on your home screen (dashboard).</li>
+    <li>Review the card. It lists "Exam Requirements" and "Experience Requirements" (Work History, Performance Verification and, for Level III, Personal Recommendation).</li>
+  </ol>
+  <h3>Purchase the exam</h3>
+  <ol class="steps">
+    <li>Under "Exam Requirements," select the exam name to purchase it, such as "ITWBS - Level I Exam." You can also select "Schedule," pick the exam under "Choose an Examination" and select "Begin Application."</li>
+    <li>Confirm the exam named in the banner at the top of the page.</li>
+    <li>Read the "Attestation" (Applicant's Statement of Understanding) and select "Agree." Selecting "Disagree" blocks you from taking a NICET exam.</li>
+    <li>Choose your six (6) month testing window.</li>
+    <li>Enter a discount code where applicable. Use "Register for Additional Exam" to add another exam.</li>
+    <li>Select "Checkout" and pay. NICET then authorizes you to test.</li>
+  </ol>
+  <div class="note">Stopped partway? Select "Schedule," find the exam under "Applications in Progress" and select "Resume Application." A status such as "Requires attestation" shows what is still needed.</div>
+  <div class="warn">Need accommodations under the Americans with Disabilities Act (ADA)? Read <a href="#accommodations">accommodations</a> before you schedule.</div>
+</section>
+
+<section id="history">
+  <h2>4. Enter your work history</h2>
+  <p>On the certification card, select "Apply Here!" to start the experience section. You can also open work history by selecting your email address, then "Profile," then "Update profile," then scrolling to "Work History."</p>
+  <ol class="steps">
+    <li>Select "+ Add."</li>
+    <li>Enter the employer, your position, supervisor name or names, employment dates, location and employment level (full-time or part-time).</li>
+    <li>Add each subfield or technical area (S/TA) you worked in during that period.</li>
+    <li>Enter the percentage of time for each area. The percentages for an employer entry must total 100%.</li>
+    <li>Write a detailed description for each area in your own words.</li>
+    <li>Add a new entry for each employer, each position and each significant change in duties or percentages.</li>
+    <li>Save your entries.</li>
+  </ol>
+  <h3>Who enters what</h3>
+  <ul>
+    <li>First-time applicants: list your entire career, including unrelated work.</li>
+    <li>Returning applicants: add only the time since your last submitted history. Do not change or delete earlier entries.</li>
+  </ul>
+  <h3>What to describe</h3>
+  <ul>
+    <li>Your specific duties, and the technical and supervisory nature of the work.</li>
+    <li>Systems and equipment, such as wet, dry, preaction, deluge, standpipe, fire pump, private fire service main or water storage tank.</li>
+    <li>Inspections and tests you performed, tools used, codes and standards applied and typical project types.</li>
+    <li>How much you did under direct supervision, limited supervision or on your own.</li>
+  </ul>
+  <h3>Description prompts</h3>
+  <p>Answer these in your own sentences. Do not copy the same description between positions, employers or areas.</p>
+  <ul>
+    <li>As a [position], I inspect and test [system types] at [types of properties].</li>
+    <li>I perform [tests] using [tools] and compare results to [standard].</li>
+    <li>I document [reports or deficiencies] and communicate them to [who].</li>
+    <li>I work under [level of supervision] and supervise or train [who, where applicable].</li>
+  </ul>
+  <div class="note">Full-time experience is based on 40 hours per week and 50 weeks per year. Hours beyond 2,000 per year earn no extra credit. See the <a href="nicet-cpd-guide.html#work-history">CPD &amp; Work History guide</a> and <a href="https://www.nicet.org/work-experience" target="_blank" rel="noopener">NICET work experience rules</a>.</div>
+</section>
+
+<section id="verify">
+  <h2>5. Request verification and finalize</h2>
+  <h3>Performance verification (all levels)</h3>
+  <ol class="steps">
+    <li>Enter your verifier's name and email in the performance verification section.</li>
+    <li>Ask the verifier to complete the survey NICET emails to them. Every measure must be answered "yes."</li>
+  </ol>
+  <ul>
+    <li>Choose a current or former direct supervisor who is technically competent and had authority over your work. NICET certification is not required.</li>
+    <li>The verifier must have supervised you in that area and level within the past five (5) years.</li>
+    <li>Do not use a peer, subordinate or non-technical supervisor. A relative qualifies only as your direct supervisor.</li>
+    <li>You may use more than one (1) verifier. Each completes a separate survey.</li>
+    <li>Company owners and presidents must use an outside verifier, such as an authority having jurisdiction (AHJ) or licensed engineer.</li>
+  </ul>
+  <h3>Personal recommendation (Level III only)</h3>
+  <ul>
+    <li>Request it the same way as verification.</li>
+    <li>Choose a licensed Professional Engineer (PE), NICET Level IV holder, AHJ or other qualified professional who has known your technical work for at least six (6) months.</li>
+    <li>Do not use a relative, peer, subordinate or anyone who has been your verifier in the past five (5) years.</li>
+    <li>A recommendation stays valid for 12 months.</li>
+  </ul>
+  <h3>Finalize</h3>
+  <ol class="steps">
+    <li>Review your work history, read the final instructions and agree to the affidavit.</li>
+    <li>Select "Finalize." You cannot change the submission afterward unless NICET asks you to.</li>
+  </ol>
+  <p>NICET generally reviews experience after you pass the exam and aims to finish within 90 days. The application fee covers one (1) supplemental review. Each additional one costs $110.</p>
+</section>
+
+<section id="schedule">
+  <h2>6. Schedule, reschedule or cancel</h2>
+  <p>Pearson VUE is the company that delivers NICET exams. Schedule after payment clears and NICET authorizes the exam.</p>
+  <ol class="steps">
+    <li>Log in to NICET, select "Schedule," then "Schedule with Pearson VUE."</li>
+    <li>On the Pearson VUE "Dashboard," find your exam under "Schedule an exam." If "Pre-approved Exams" shows none, confirm your payment cleared in NICET or contact NICET.</li>
+    <li>Choose in person or online (online is Level I only).</li>
+    <li>In person: compare up to three (3) test centers, then pick the location, date and time.</li>
+    <li>Online: agree to the policies, confirm your time zone, then pick the date and time.</li>
+    <li>Review the details, select "Next" and complete the booking.</li>
+    <li>Save the confirmation email. Your booking also shows on the Pearson VUE dashboard, such as under "View an upcoming test center appointment."</li>
+  </ol>
+  <p>The Pearson VUE "My account" menu holds your profile, preferences, exam history, score reports and receipts.</p>
+  <h3>Changes</h3>
+  <ul>
+    <li>Open "Rescheduling/Cancelling Your Exam" on the NICET "Schedule" page for current instructions.</li>
+    <li>Reschedule a test center exam more than 24 hours ahead, within the same testing window, at no charge.</li>
+    <li>Expect a fee of half the original testing fee within 24 hours or when moving to a new window.</li>
+    <li>The handbook allows online candidates to reschedule up to the appointment time without an extra fee.</li>
+    <li>Cancellations after scheduling are not refunded. Letting your eligibility window expire may add fees.</li>
+  </ul>
+  <h3 id="accommodations">Accommodations</h3>
+  <ol class="steps">
+    <li>Complete the ADA Accommodation Request Form, linked on the NICET exam application page.</li>
+    <li>Email it with supporting medical documentation to <a href="mailto:test@nicet.org">test@nicet.org</a>, at least 10 business days before you want to test.</li>
+    <li>After NICET approves the request, pay for the exam but do not schedule with Pearson VUE.</li>
+    <li>Wait for NICET to put the accommodations in place and send scheduling information.</li>
+  </ol>
+</section>
+
+<section id="testday">
+  <h2>7. Prepare for test day (test center)</h2>
+  <ul>
+    <li>Arrive at least 30 minutes early. If you are more than 15 minutes late and turned away, you forfeit the fee.</li>
+    <li>Bring two (2) original, unexpired IDs. No photocopies or digital IDs.</li>
+    <li>Primary ID: name, photo and signature, such as a driver's license or passport.</li>
+    <li>Secondary ID: name and signature, such as a credit card.</li>
+    <li>Match the first and last name on your registration exactly.</li>
+    <li>Use IDs issued by the country where you test. Otherwise bring your passport plus a secondary ID.</li>
+    <li>Store bags, phones, pagers, watches, wallets, notes and unapproved books. Lockers are provided.</li>
+  </ul>
+  <div class="note">The exam is in English and starts with a tutorial. You see one question at a time and can move forward and back. Some questions use exhibits or picture clicks, and some need more than one answer (the number is stated). The handbook does not describe scheduled breaks, so ask NICET before test day if you need one.</div>
+</section>
+
+<section id="allowed">
+  <h2>8. Know what you can use during the exam</h2>
+  <p>Standards are from the National Fire Protection Association (NFPA). OSHA 29 CFR 1910 is the Occupational Safety and Health Administration general industry rule in the Code of Federal Regulations.</p>
+  <div class="scroll"><table>
+    <tr><th>Level</th><th>Books you may bring</th><th>Available on screen (view only)</th></tr>
+    <tr><td>I</td><td>NFPA 25 (2023), OSHA 29 CFR 1910 (full text)</td><td>NFPA 25 only. Bring your own OSHA 1910.</td></tr>
+    <tr><td>II</td><td>NFPA 20 (2022), NFPA 25 (2023), NFPA 72 (2022), NFPA 291 (2022)</td><td>All four (4)</td></tr>
+    <tr><td>III</td><td>NFPA 11 (2021), NFPA 14 (2019), NFPA 25 (2023), NFPA 72 (2022), NFPA 291 (2022)</td><td>All five (5)</td></tr>
+  </table></div>
+  <div class="warn">NFPA 13 is not allowed in the test center for these exams. NFPA Handbooks are not accepted in place of a standard. Other editions may be brought at your own risk.</div>
+  <h3>Book rules</h3>
+  <ul>
+    <li>Bind each reference, or secure it in a three-ring binder with a title page.</li>
+    <li>Highlighting is allowed.</li>
+    <li>Self-adhesive index tabs and dividers are allowed only if permanently attached.</li>
+    <li>No handwritten notes, loose pages, sticky notes, removable tabs or other additions.</li>
+  </ul>
+  <h3>Calculator and search</h3>
+  <ul>
+    <li>Use the basic and scientific calculators built into the exam. Leave personal calculators outside.</li>
+    <li>Practice finding sections by chapter and index. NICET warns that the on-screen keyword search is basic and works best with short phrases.</li>
+  </ul>
+  <p>Check the <a href="https://www.nicet.org/exams/references/" target="_blank" rel="noopener">current NICET reference list</a> before you pack.</p>
+</section>
+
+<section id="online">
+  <h2>9. Take Level I online (OnVUE)</h2>
+  <p>OnVUE is the Pearson VUE remote proctoring system.</p>
+  <ul>
+    <li>Run the system test early. Use a personal computer on a personal network. Corporate, public and shared networks, virtual private networks (VPNs), virtual machines, tablets and hotspots are not allowed.</li>
+    <li>Install the browser lock software from the NICET page on the Pearson VUE site.</li>
+    <li>Use a webcam, working microphone and audio, and plug in power. A wired connection is preferred.</li>
+    <li>Begin check-in 30 minutes early. Have a valid government photo ID, and be ready to photograph yourself, your ID and your room.</li>
+    <li>Sit alone in a quiet room with the door closed. Another person entering ends the exam.</li>
+    <li>Remove phones, watches, earbuds, headphones, extra monitors, smart devices, books, notes, paper, pens, food, bags, wallets and coats from reach. A drink in an unmarked container is allowed.</li>
+    <li>Do not leave the camera view unless a break is approved.</li>
+  </ul>
+  <div class="warn">Printed books are not allowed in the online exam. For Level I, only NFPA 25 is listed as on screen, so test at a center if you want your OSHA 1910 book.</div>
+  <p><a href="https://www.pearsonvue.com/us/en/nicet/onvue.html" target="_blank" rel="noopener">NICET online testing rules</a></p>
+</section>
+
+<section id="after">
+  <h2>10. Get results, retest and keep your certification</h2>
+  <ul>
+    <li>See pass or fail right after the exam. The official score report posts to Pearson VUE within 14 days.</li>
+    <li>If you do not pass, review your percent correct by domain, wait 30 days and retest. The limit is three (3) attempts in 12 months.</li>
+    <li>Recertify every three (3) years with 90 Continuing Professional Development (CPD) points. See the <a href="nicet-cpd-guide.html">CPD &amp; Work History guide</a>.</li>
+  </ul>
+  <div class="success">Official sources: <a href="https://www.nicet.org/nicetorg/assets/file/public/candidatehandbookitwbs.pdf" target="_blank" rel="noopener">ITWBS Candidate Handbook</a> &middot; <a href="https://www.nicet.org/scheduling-an-exam/" target="_blank" rel="noopener">Scheduling an Exam</a> &middot; <a href="https://www.nicet.org/exams/references/" target="_blank" rel="noopener">References</a> &middot; <a href="https://www.nicet.org/work-experience" target="_blank" rel="noopener">Work Experience</a></div>
+</section>
+
+<footer>Unofficial summary of NICET and Pearson VUE public guidance, checked December 2026. Confirm requirements, fees and rules on nicet.org before you apply or test.</footer>
+</main>
+<script src="fdec-header.js?v=88-industrial"></script>
+</body>
+</html>

@@ -13,7 +13,7 @@
      - Everything else (Firestore API, etc.): straight to network — Firestore's
        own offline mode handles those when there is no signal.
 */
-const CACHE = 'fdec-quickhub-v172-open-registration';
+const CACHE = 'fdec-quickhub-v173-nicet-exam-guide';
 
 const CORE = [
   "troubleshooting-data.js",
@@ -65,6 +65,7 @@ const CORE = [
   'nicet-study.html',
   'nicet-study-hero.jpg',
   'nicet-cpd-guide.html',
+  'nicet-exam-guide.html',
   'nicet-level-1.html',
   'nicet-level-2.html',
   'nicet-level-3.html',
