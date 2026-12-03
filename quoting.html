@@ -435,6 +435,10 @@ body{display:flex !important; flex-direction:column; min-height:0; overflow:hidd
   .listrow{display:flex; gap:8px; margin-bottom:6px; align-items:center}
   .listrow input{flex:1}
   .listrow button{flex:none}
+  #subQuotes .listrow input, .subq-head span{flex:1 1 0; min-width:0; width:0}
+  #subQuotes .listrow input.moneyname, .subq-head span:first-child{flex-grow:1.4}
+  .subq-head{font-size:12px; color:var(--steel)}
+  .subq-head i{flex:none; width:34px}
   /* summary table */
   #summaryTable td, #summaryTable th{padding:6px 8px}
   #summaryTable tr.grand td{border-top:2px solid var(--ink); font-weight:700; font-size:18px}
@@ -905,6 +909,7 @@ body{display:flex !important; flex-direction:column; min-height:0; overflow:hidd
           <table><thead><tr><th>Item</th><th class="num">Rate</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
             <tbody id="firePump"></tbody></table>
           <h3 class="sub">Subcontractor Quotes (+<span class="mklbl" data-mk="subq">15</span>%)</h3>
+          <div class="listrow subq-head"><span>Subcontractor</span><span>Quote</span><span>Materials (taxable)</span><i></i></div>
           <div id="subQuotes"></div>
           <button class="small noprint" type="button" onclick="addMoneyRow(&#39;subQuotes&#39;,&#39;Subcontractor&#39;)">+ Add subcontractor</button>
         </div>
@@ -955,7 +960,7 @@ body{display:flex !important; flex-direction:column; min-height:0; overflow:hidd
         <thead><tr><th>Line</th><th class="num">Our Cost</th><th class="num">Customer Total</th></tr></thead>
         <tbody id="summaryBody"><tr><td colspan="3" class="empty">Nothing quoted yet — enter hours or quantities above.</td></tr><tr class="grand"><td>Grand totals</td><td class="num">$0.00</td>
       <td class="num">$0.00</td></tr><tr class="grand profit"><td>Potential profit</td><td class="num"></td>
-      <td class="num">$0.00</td></tr><tr class="grand"><td>Tax (material + ITM at 6%)</td><td class="num"></td>
+      <td class="num">$0.00</td></tr><tr class="grand"><td>Tax (material + sub material + ITM at 6%)</td><td class="num"></td>
       <td class="num">$0.00</td></tr><tr class="grand"><td>Downpayment (30%)</td><td class="num"></td>
       <td class="num">$0.00</td></tr></tbody>
       </table>
@@ -1481,12 +1486,17 @@ function eqInit(){
   else setTimeout(req, 120);
 }
 
-function addMoneyRow(containerId, placeholder, name, val){
+function addMoneyRow(containerId, placeholder, name, val, mat){
   const div = document.createElement('div');
   div.className = 'listrow';
   div.innerHTML = `<input class="wide moneyname" placeholder="${placeholder}" value="${name||''}">
     <input class="qty money moneyval" type="number" min="0" step="0.01" value="${val||''}" placeholder="0.00">
     <button class="small noprint" type="button" onclick="this.parentNode.remove(); recalc()">&times;</button>`;
+  /* subcontractor rows carry a separate taxable materials cost */
+  if (containerId === 'subQuotes'){
+    div.querySelector('.moneyval').insertAdjacentHTML('afterend',
+      `<input class="qty money moneymat" type="number" min="0" step="0.01" value="${mat||''}" placeholder="0.00" aria-label="Materials cost (taxable)">`);
+  }
   $(containerId).appendChild(div);
 }
 
@@ -2624,6 +2634,12 @@ function sumMoneyRows(containerId){
   return t;
 }
 
+function sumSubMaterials(){
+  let t = 0;
+  $('subQuotes').querySelectorAll('.moneymat').forEach(i => t += num(i));
+  return t;
+}
+
 function recalc(ev){
   const P = markups();
   /* edits in the manpower section flow straight into transportation */
@@ -2680,6 +2696,8 @@ function recalc(ev){
   const matBlendedPct = materialCost > 0 ? fmtPct((matCustTotal / materialCost) - 1) : null;
   const rentalQuoteCost = sumMoneyRows('rentalQuotes');
   const subQuoteCost = sumMoneyRows('subQuotes');
+  const subMatCost = sumSubMaterials();
+  const subMatCust = subMatCost*(1+P.subq);
   const hotelCost = num($('hotelCost'));
   const otherCost = num($('otherCost')), permitCost = num($('permitCost'));
   $('hotelOut').textContent = money(hotelCost*(1+P.hotel));
@@ -2696,6 +2714,7 @@ function recalc(ev){
     ['(FA) DT labor', faDT.cost, null, faDT.cust],
     ['Subcontractor testing (samples)', sampleCost, fmtPct(P.samples), sampleCost*(1+P.samples)],
     ['Subcontractor quotes', subQuoteCost, fmtPct(P.subq), subQuoteCost*(1+P.subq)],
+    ['Subcontractor materials (taxable)', subMatCost, fmtPct(P.subq), subMatCust],
     ['Equipment rental (outside)', rentalQuoteCost, fmtPct(P.rentalq), rentalQuoteCost*(1+P.rentalq)],
     ['Backflow testing', backflowCost, fmtPct(P.backflow), backflowCost*(1+P.backflow)],
     ['Fire pump testing', firePumpCost, fmtPct(P.firepump), firePumpCost*(1+P.firepump)],
@@ -2715,7 +2734,7 @@ function recalc(ev){
   const grandCost = lines.reduce((a,l)=>a+l[1],0);
   const grandCust = lines.reduce((a,l)=>a+l[3],0);
   const custMaterial = matItemCost*(1+P.miscmat) + vendorCost*(1+P.material);
-  const tax = custMaterial*P.tax + itmCost*P.tax;
+  const tax = (custMaterial + subMatCust + itmCost)*P.tax;
   // Round the down payment UP to the nearest $100, regardless of the
   // down payment percentage, so the quoted figure is always a clean amount.
   const down = Math.ceil((grandCust*P.down) / 100) * 100;
@@ -2740,7 +2759,7 @@ function recalc(ev){
   }
   [['Grand totals', grandCost, '', grandCust, 'grand'],
    ['Potential profit' + (grandCust ? ' (' + fmtPct(profit/grandCust) + ' margin)' : ''), '', '', profit, 'grand profit'],
-   ['Tax (material + ITM at ' + fmtPct(P.tax) + ')', '', '', tax, 'grand'],
+   ['Tax (material + sub material + ITM at ' + fmtPct(P.tax) + ')', '', '', tax, 'grand'],
    ['Downpayment (' + fmtPct(P.down) + ')', '', '', down, 'grand']].forEach(l => {
     const tr = document.createElement('tr');
     tr.className = l[4];
@@ -2772,7 +2791,7 @@ function recalc(ev){
     material: matItemCost*(1+P.miscmat) + vendorCost*(1+P.material),
     eqfees: eqFeesCost*(1+P.eqfees),
     itm: itmCost,
-    testing: sampleCost*(1+P.samples) + subQuoteCost*(1+P.subq) + backflowCost*(1+P.backflow) + firePumpCost*(1+P.firepump),
+    testing: sampleCost*(1+P.samples) + subQuoteCost*(1+P.subq) + subMatCust + backflowCost*(1+P.backflow) + firePumpCost*(1+P.firepump),
     other: otherCost*(1+P.other) + permitCost*(1+P.permit)
   };
   document.querySelectorAll('.sect-total').forEach(el => {
@@ -3072,6 +3091,8 @@ function buildManpowerText(){
   const eqFeesCost = sumGroup('eqFees', EQ_FEES);
   const custEquip = eqFeesCost*(1+P.eqfees);
   if (custMaterial > 0) costLines.push(`• Material total: ${money(custMaterial)}`);
+  const custSubMat = sumSubMaterials()*(1+P.subq);
+  if (custSubMat > 0) costLines.push(`• Subcontractor material total: ${money(custSubMat)}`);
   if (custEquip > 0) costLines.push(`• Equipment total: ${money(custEquip)}`);
   if (costLines.length){
     blocks.costs = ['COST TOTALS', ...costLines];
@@ -3239,7 +3260,10 @@ function collectDraft(){
   }));
   d.dynamic.vendorQuotes = grabMoney('vendorQuotes');
   d.dynamic.rentalQuotes = grabMoney('rentalQuotes');
-  d.dynamic.subQuotes   = grabMoney('subQuotes');
+  d.dynamic.subQuotes   = [...document.querySelectorAll('#subQuotes .listrow')].map(r => ({
+    name: r.querySelector('.moneyname').value, val: r.querySelector('.moneyval').value,
+    mat: r.querySelector('.moneymat').value
+  }));
   /* FDEC equipment fees (editable rows) */
   d.dynamic.eqFees = [...document.querySelectorAll('#eqFees tr')].map(tr => ({
     id: tr.dataset.id || '',
@@ -3273,7 +3297,7 @@ function applyDraft(d){
   clear('#rentalQuotes');
   (d.dynamic.rentalQuotes || []).forEach(v => addMoneyRow('rentalQuotes','Rental vendor', v.name, v.val));
   clear('#subQuotes');
-  (d.dynamic.subQuotes || []).forEach(v => addMoneyRow('subQuotes','Subcontractor', v.name, v.val));
+  (d.dynamic.subQuotes || []).forEach(v => addMoneyRow('subQuotes','Subcontractor', v.name, v.val, v.mat));
 
   /* FDEC equipment fees: rebuild from saved rows, or defaults if absent. */
   if (d.dynamic.eqFees && d.dynamic.eqFees.length){
