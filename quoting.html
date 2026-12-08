@@ -2783,6 +2783,16 @@ function recalc(ev){
     }
   } catch(_){}
 
+  /* Broadcast the quote total INCLUDING tax so the verbiage tabs can fill
+     the "cash on delivery ... in the amount of $" billing terms line.
+     Shows the $00.00 placeholder until something is quoted. */
+  try {
+    if (window.parent && window.parent !== window){
+      const totalWithTax = grandCust + tax;
+      window.parent.postMessage({ fdec: true, type: 'quotetotal', value: totalWithTax, display: totalWithTax > 0 ? money(totalWithTax) : '$00.00' }, '*');
+    }
+  } catch(_){}
+
   /* section subtotals (customer) */
   const sect = {
     labor: spST.cust+spOT.cust+spDT.cust+faST.cust+faOT.cust+faDT.cust,
@@ -4224,7 +4234,7 @@ const LIBRARY = {
   billing: [
     "Fire Defense Equipment Co. reserves all rights under the Michigan Construction Lien Act, MCL 570.1101 et seq., including recording a claim of lien against the property for any unpaid balance. The customer is responsible for all costs of collection, including title work, lien preparation and recording, court costs, and reasonable attorney fees.",
     "Fire Defense Equipment Co. accepts Visa and Mastercard. American Express is not accepted. Card payments are processed during normal business hours, Monday through Friday, excluding holidays.",
-    "Billing terms: Net 10 days with approved credit.",
+    "Billing terms: Net ten (10) days with approved credit, or cash on delivery (COD) in the amount of $00.00.",
     "A down payment of $____________ is required prior to scheduling or commencing work.",
     "Billing will be invoiced monthly based on the percentage of work completed.",
     "Payment is due by the 15th of the month following the month invoiced, or net 30.",
@@ -5214,6 +5224,31 @@ if (_btnSave) _btnSave.addEventListener("click", () => {
 })();
 
 /* ------------------------------------------------------------
+   Quote total (incl. tax) -> Billing & Payment Terms COD line.
+   The suite shell relays the Quoting Template's total including tax;
+   it is dropped into "... cash on delivery (COD) in the amount of $X."
+   ------------------------------------------------------------ */
+(function(){
+  const COD_RE = /(Billing terms:[^]*?in the amount of\s+)(\$[\d,]+(?:\.\d{2})?|\$?_+)/i;
+  window.addEventListener("message", function(e){
+    const d = e && e.data;
+    if (!d || d.fdec !== true || d.type !== "quotetotal") return;
+    try{
+      if (typeof state === "undefined" || !state.billing) return;
+      const display = d.display || "$00.00";
+      let touched = false;
+      state.billing.forEach(item => {
+        if (COD_RE.test(item.text || "")){
+          const next = item.text.replace(COD_RE, (m, pre) => pre + display);
+          if (next !== item.text){ item.text = next; touched = true; }
+        }
+      });
+      if (touched) render("billing");
+    }catch(ex){ console.error(ex); }
+  });
+})();
+
+/* ------------------------------------------------------------
    Down payment mirror: the amount typed in the Notes down payment
    line is copied into the Billing & Payment Terms down payment
    line, so it shows in both places and only has to be entered once.
@@ -5761,7 +5796,7 @@ const LIBRARY = {
   billing: [
     "Fire Defense Equipment Co. reserves all rights under the Michigan Construction Lien Act, MCL 570.1101 et seq., including recording a claim of lien against the property for any unpaid balance. The customer is responsible for all costs of collection, including title work, lien preparation and recording, court costs, and reasonable attorney fees.",
     "Fire Defense Equipment Co. accepts Visa and Mastercard. American Express is not accepted. Card payments are processed during normal business hours, Monday through Friday, excluding holidays.",
-    "Billing terms: Net 10 days with approved credit.",
+    "Billing terms: Net ten (10) days with approved credit, or cash on delivery (COD) in the amount of $00.00.",
     "A down payment of $____________ is required prior to scheduling or commencing work.",
     "Billing will be invoiced monthly based on the percentage of work completed.",
     "Payment is due by the 15th of the month following the month invoiced, or net 30.",
@@ -6756,6 +6791,31 @@ if (_btnSave) _btnSave.addEventListener("click", () => {
 })();
 
 /* ------------------------------------------------------------
+   Quote total (incl. tax) -> Billing & Payment Terms COD line.
+   The suite shell relays the Quoting Template's total including tax;
+   it is dropped into "... cash on delivery (COD) in the amount of $X."
+   ------------------------------------------------------------ */
+(function(){
+  const COD_RE = /(Billing terms:[^]*?in the amount of\s+)(\$[\d,]+(?:\.\d{2})?|\$?_+)/i;
+  window.addEventListener("message", function(e){
+    const d = e && e.data;
+    if (!d || d.fdec !== true || d.type !== "quotetotal") return;
+    try{
+      if (typeof state === "undefined" || !state.billing) return;
+      const display = d.display || "$00.00";
+      let touched = false;
+      state.billing.forEach(item => {
+        if (COD_RE.test(item.text || "")){
+          const next = item.text.replace(COD_RE, (m, pre) => pre + display);
+          if (next !== item.text){ item.text = next; touched = true; }
+        }
+      });
+      if (touched) render("billing");
+    }catch(ex){ console.error(ex); }
+  });
+})();
+
+/* ------------------------------------------------------------
    Down payment mirror: the amount typed in the Notes down payment
    line is copied into the Billing & Payment Terms down payment
    line, so it shows in both places and only has to be entered once.
@@ -7288,7 +7348,7 @@ const LIBRARY = {
   billing: [
     "Fire Defense Equipment Co. reserves all rights under the Michigan Construction Lien Act, MCL 570.1101 et seq., including recording a claim of lien against the property for any unpaid balance. The customer is responsible for all costs of collection, including title work, lien preparation and recording, court costs, and reasonable attorney fees.",
     "Fire Defense Equipment Co. accepts Visa and Mastercard. American Express is not accepted. Card payments are processed during normal business hours, Monday through Friday, excluding holidays.",
-    "Billing terms: Net 10 days with approved credit.",
+    "Billing terms: Net ten (10) days with approved credit, or cash on delivery (COD) in the amount of $00.00.",
     "A down payment of $____________ is required prior to scheduling or commencing work.",
     "Billing will be invoiced monthly based on the percentage of work completed.",
     "Payment is due by the 15th of the month following the month invoiced, or net 30.",
@@ -8273,6 +8333,31 @@ if (_btnSave) _btnSave.addEventListener("click", () => {
 })();
 
 /* ------------------------------------------------------------
+   Quote total (incl. tax) -> Billing & Payment Terms COD line.
+   The suite shell relays the Quoting Template's total including tax;
+   it is dropped into "... cash on delivery (COD) in the amount of $X."
+   ------------------------------------------------------------ */
+(function(){
+  const COD_RE = /(Billing terms:[^]*?in the amount of\s+)(\$[\d,]+(?:\.\d{2})?|\$?_+)/i;
+  window.addEventListener("message", function(e){
+    const d = e && e.data;
+    if (!d || d.fdec !== true || d.type !== "quotetotal") return;
+    try{
+      if (typeof state === "undefined" || !state.billing) return;
+      const display = d.display || "$00.00";
+      let touched = false;
+      state.billing.forEach(item => {
+        if (COD_RE.test(item.text || "")){
+          const next = item.text.replace(COD_RE, (m, pre) => pre + display);
+          if (next !== item.text){ item.text = next; touched = true; }
+        }
+      });
+      if (touched) render("billing");
+    }catch(ex){ console.error(ex); }
+  });
+})();
+
+/* ------------------------------------------------------------
    Down payment mirror: the amount typed in the Notes down payment
    line is copied into the Billing & Payment Terms down payment
    line, so it shows in both places and only has to be entered once.
@@ -8881,7 +8966,7 @@ const LIBRARY = {
   billing: [
     "Fire Defense Equipment Co. reserves all rights under the Michigan Construction Lien Act, MCL 570.1101 et seq., including recording a claim of lien against the property for any unpaid balance. The customer is responsible for all costs of collection, including title work, lien preparation and recording, court costs, and reasonable attorney fees.",
     "Fire Defense Equipment Co. accepts Visa and Mastercard. American Express is not accepted. Card payments are processed during normal business hours, Monday through Friday, excluding holidays.",
-    "Billing terms: Net 10 days with approved credit.",
+    "Billing terms: Net ten (10) days with approved credit, or cash on delivery (COD) in the amount of $00.00.",
     "A down payment of $____________ is required prior to scheduling or commencing work.",
     "Billing will be invoiced monthly based on the percentage of work completed.",
     "Payment is due by the 15th of the month following the month invoiced, or net 30.",
@@ -9868,6 +9953,31 @@ if (_btnSave) _btnSave.addEventListener("click", () => {
     if (!d || d.fdec !== true || d.type !== "downpayment") return;
     const display = d.display || ("$" + Number(d.value || 0).toFixed(2));
     fillDownPayment(display);
+  });
+})();
+
+/* ------------------------------------------------------------
+   Quote total (incl. tax) -> Billing & Payment Terms COD line.
+   The suite shell relays the Quoting Template's total including tax;
+   it is dropped into "... cash on delivery (COD) in the amount of $X."
+   ------------------------------------------------------------ */
+(function(){
+  const COD_RE = /(Billing terms:[^]*?in the amount of\s+)(\$[\d,]+(?:\.\d{2})?|\$?_+)/i;
+  window.addEventListener("message", function(e){
+    const d = e && e.data;
+    if (!d || d.fdec !== true || d.type !== "quotetotal") return;
+    try{
+      if (typeof state === "undefined" || !state.billing) return;
+      const display = d.display || "$00.00";
+      let touched = false;
+      state.billing.forEach(item => {
+        if (COD_RE.test(item.text || "")){
+          const next = item.text.replace(COD_RE, (m, pre) => pre + display);
+          if (next !== item.text){ item.text = next; touched = true; }
+        }
+      });
+      if (touched) render("billing");
+    }catch(ex){ console.error(ex); }
   });
 })();
 
