@@ -163,13 +163,15 @@ button{font-family:inherit}
 .dw-row:last-child{border-bottom:none}
 .dw-loc{font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.3px}
 .dw-cmt{font-size:13px;color:var(--ink);margin-top:2px}
-.rp-row:hover{background:var(--shade)}
+@media(hover:hover){.rp-row:hover{background:var(--shade)}}
+.modal .rp-row input[type=checkbox]{width:22px;height:22px;padding:0;margin:0;flex:0 0 auto;border-radius:4px}
+.rp-row .rp-name{min-width:0;flex:1 1 auto}
 .rp-row .rp-cb,.rp-summary input{width:17px;height:17px;cursor:pointer}
 .rp-code{font-weight:700;color:var(--navy);min-width:58px;font-size:12px}
 .rp-name{font-size:13px;color:var(--ink)}
 .rp-tag{margin-left:auto;font-size:10px;font-weight:700;background:#e9f6ec;color:#1a7f37;padding:2px 8px;border-radius:9px}
 .rp-summary{border-top:1px dashed var(--line);border-radius:0;padding-top:12px}
-.rp-actions{display:flex;gap:14px;margin:10px 2px 0}
+.rp-actions{display:flex;flex-wrap:wrap;gap:10px 14px;margin:10px 2px 0}
 .rp-link{background:none;border:none;color:var(--navy);font-size:12px;font-weight:600;cursor:pointer;padding:2px 0;text-decoration:underline}
 .mu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
 .mu-row:last-child{border-bottom:none}
@@ -522,6 +524,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
 .ad-hub:hover{background:var(--navy2)}
 @media print{.ad-fullwrap{display:none !important}}
 
+/* iPad Safari zooms into any field under 16px on focus. The phone rule only covers 640px and under, so cover every touch screen. */
+@media screen and (pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]), select, textarea, .fin, .defpick, .defpick-type, .ad-search, .sphoto-desc { font-size:16px !important; }
+}
 @page{ size: Letter; margin: 0.4in 0.45in; }
 @media print{
   .topbar,.tabs,.toolbar,footer,.no-print{display:none!important}
@@ -569,7 +575,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}
   .section{ }
 
   /* Each report (form) starts on its own page when printing everything. */
-  .paper + .paper{ break-before:page; }
+  .paper + .paper{ break-before:page; page-break-before:always; }
 }
 @media(max-width:640px){
   /* iOS auto-zooms into any input with font-size < 16px on focus.
@@ -1515,7 +1521,7 @@ function setSession(s){ if(s) localStorage.setItem(LS.session, JSON.stringify(s)
 
 /* ---------- drafts store ---------- */
 function getDrafts(){ try{return JSON.parse(localStorage.getItem(LS.drafts))||{}}catch{return {}} }
-function setDrafts(d){ localStorage.setItem(LS.drafts, JSON.stringify(d)); }
+function setDrafts(d){ try{ localStorage.setItem(LS.drafts, JSON.stringify(d)); return true; }catch(e){ console.warn('draft storage failed', e); return false; } }
 
 /* ---------- Auto-recovery (silent background snapshot) ---------- */
 function hasAnyData(){
@@ -1532,7 +1538,9 @@ function writeAutosave(){
     if(!hasAnyData()){ return; }   // nothing worth saving yet
     const snap={ allValues:ALLVALUES, added:(ADDED||[]).slice(), form:ACTIVE_FORM, savedAt:new Date().toISOString() };
     localStorage.setItem(LS.autosave, JSON.stringify(snap));
-  }catch(e){ /* storage full or unavailable — ignore */ }
+  }catch(e){
+    if(!window.__autosaveWarned){ window.__autosaveWarned=true; try{ flashCloud('\u26A0 Auto-save is off because this device is out of storage. Save a draft or submit soon.'); }catch(_){} }
+  }
 }
 function getAutosave(){ try{return JSON.parse(localStorage.getItem(LS.autosave))}catch{return null} }
 function clearAutosave(){ try{ localStorage.removeItem(LS.autosave); }catch{} }
@@ -2119,6 +2127,7 @@ function buildPaper(fid){
 }
 
 function renderForm(fid){
+  hidePrintRestoreBar();
   if(isLimitedExtra(fid)){ fid='fd16'; ACTIVE_FORM='fd16'; }
   loadFormValues(fid);
   host.innerHTML='';
@@ -2149,6 +2158,7 @@ function renderForm(fid){
 }
 
 function renderSummary(){
+  hidePrintRestoreBar();
   host.innerHTML='';
   host.appendChild(buildSummaryPaper());
 }
@@ -2157,7 +2167,7 @@ function renderSummary(){
    opens the print / save-PDF sheet straight from a tap, never after a wait, so there
    the PDF step is always a button the person taps. */
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-function pdfPromptModal(intro, onTap){
+function pdfPromptModal(intro, onTap, onSkip){
   const mh=document.getElementById('modalHost')||document.body;
   const bg=document.createElement('div'); bg.className='modal-bg'; bg.style.zIndex=1600;
   bg.innerHTML='<div class="modal" style="max-width:420px"><h3>Save your report as a PDF</h3>'+
@@ -2165,7 +2175,7 @@ function pdfPromptModal(intro, onTap){
     '<div class="mbtns"><button type="button" id="pdfLaterBtn">Not now</button><button type="button" id="pdfNowBtn" class="primary">Save as PDF</button></div></div>';
   mh.appendChild(bg);
   const gone=()=>{ if(bg.parentNode) bg.parentNode.removeChild(bg); };
-  bg.querySelector('#pdfLaterBtn').onclick=gone;
+  bg.querySelector('#pdfLaterBtn').onclick=()=>{ gone(); if(onSkip) onSkip(); };
   bg.querySelector('#pdfNowBtn').onclick=()=>{ gone(); onTap(); };
 }
 
@@ -2176,10 +2186,29 @@ function printSelectedReports(ids, includeSummary){
   if(includeSummary && collectSummary().length){ host.appendChild(buildSummaryPaper()); }
   ids.forEach(id=> host.appendChild(buildPaper(id)));
   loadFormValues(ACTIVE_FORM);
+  if(IS_IOS){
+    /* iOS opens the print sheet without waiting and builds the PDF pages afterwards from the live
+       page. Swapping the page back on afterprint or a timer replaced the combined report with the
+       single open form before the PDF was built, so the summary and other pages went missing.
+       Leave the combined view in place until the person taps Back to report. */
+    const back=()=>{ hidePrintRestoreBar(); restoreActiveView(); if(FINISH_EDIT_AFTER_PRINT){ FINISH_EDIT_AFTER_PRINT=false; clearEditMode(); } };
+    showPrintRestoreBar(back);
+    window.print();
+    return;
+  }
   const restore=()=>{ restoreActiveView(); window.removeEventListener('afterprint', restore); };
   window.addEventListener('afterprint', restore);
   window.print();
   setTimeout(()=>{ if(host.querySelectorAll('.paper').length!==1 || ACTIVE_FORM==='__summary') restoreActiveView(); }, 1500);
+}
+function hidePrintRestoreBar(){ const b=document.getElementById('printRestoreBar'); if(b && b.parentNode) b.parentNode.removeChild(b); }
+function showPrintRestoreBar(onBack){
+  hidePrintRestoreBar();
+  const b=document.createElement('div'); b.id='printRestoreBar'; b.className='no-print';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:1700;background:#12294d;color:#fff;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.35)';
+  b.innerHTML='<span>The PDF layout is showing. When you finish saving or sharing the PDF, tap Back to report.</span><button type="button" class="primary">Back to report</button>';
+  b.querySelector('button').onclick=onBack;
+  document.body.appendChild(b);
 }
 function printAllReports(){
   // default: every report currently in play
@@ -2887,9 +2916,10 @@ function reportPickerModal(){
       }
       const intro=(!VIEW_DOC && sel.length)?'Your report was submitted to the office. ':'';
       const doPrint=()=>printSelectedReports(sel, inclSum);
+      const finishEdit=()=>{ if(FINISH_EDIT_AFTER_PRINT){ FINISH_EDIT_AFTER_PRINT=false; clearEditMode(); } };
       if(IS_IOS){
         // iOS needs a fresh tap to open the PDF sheet, so ask for it right away.
-        pdfPromptModal(intro, doPrint);
+        pdfPromptModal(intro, doPrint, finishEdit);
       } else {
         // Elsewhere print automatically; if the browser blocks it, offer the one-tap button.
         let printStarted=false;
@@ -2901,7 +2931,7 @@ function reportPickerModal(){
           if(!printStarted) pdfPromptModal(intro, doPrint);
         }, 1200);
       }
-      if(FINISH_EDIT_AFTER_PRINT){
+      if(FINISH_EDIT_AFTER_PRINT && !IS_IOS){   // on iOS this waits for the Back to report tap
         FINISH_EDIT_AFTER_PRINT=false;
         let done=false;
         const fin=()=>{ if(done) return; done=true; window.removeEventListener('afterprint', fin); setTimeout(()=>clearEditMode(), 400); };
@@ -4358,9 +4388,10 @@ document.getElementById('saveDraftBtn').onclick=()=>{
     const drafts=getDrafts();
     drafts[ACTIVE_FORM+' :: '+nm]={form:ACTIVE_FORM, values:VALUES, allValues:ALLVALUES,
       added:ADDED.slice(), savedAt:payload.savedAt, by:CURRENT_USER};
-    setDrafts(drafts);
+    const savedInApp=setDrafts(drafts);
     // 2) downloadable file (browser chooses folder / prompts per settings)
     downloadDraftFile(payload, nm);
+    if(!savedInApp) flashCloud('\u26A0 This device is out of storage, so the draft was saved as a file only');
     DIRTY=false;
     clearAutosave();   // work is now safely saved as a named draft
     return null;
