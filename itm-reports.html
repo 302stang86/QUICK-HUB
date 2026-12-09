@@ -757,10 +757,9 @@ const firebaseConfig = {
 const ADMIN_EMAILS = ["mp1@firedefense.com", "302stang86@gmail.com", "wh1@firedefense.com"];   // these accounts see the admin dashboard
 let FB_APP=null, FB_AUTH=null, FB_DB=null, FB_READY=false;
 try{
-  /* Same named app as the hub pages, so one sign-in covers the hub and ITM Reports. */
-  FB_APP=firebase.initializeApp(firebaseConfig,'fdec');
-  FB_AUTH=FB_APP.auth();
-  FB_DB=FB_APP.firestore();
+  FB_APP=firebase.initializeApp(firebaseConfig);
+  FB_AUTH=firebase.auth();
+  FB_DB=firebase.firestore();
   /* Offline: cache reads and queue report saves on the device; they sync when
      signal returns. */
   try { FB_DB.enablePersistence({ synchronizeTabs:true }).catch(function(){}); } catch(e){}
@@ -5301,6 +5300,6 @@ window.FD_DISPATCH=[{c:"Adrian",p:"(517) 263-0524"},{c:"Albion",p:"(269) 781-091
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();
 </script>
-<div class="no-print" style="position:fixed;right:6px;top:2px;z-index:60;font-size:10px;color:#9aa3b2;pointer-events:none">ITM build 2026-12-09c</div>
+<div class="no-print" style="position:fixed;right:6px;top:2px;z-index:60;font-size:10px;color:#9aa3b2;pointer-events:none">ITM build 2026-12-09d</div>
 </body>
 </html>
