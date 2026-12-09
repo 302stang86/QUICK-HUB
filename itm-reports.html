@@ -656,12 +656,14 @@ html.fdec-direct-admin-boot body::after{content:"Loading ITM Administration…";
 
     <!-- login -->
     <div id="loginBox">
+      <form id="loginForm" method="post" action="#" novalidate>
       <label>Email</label>
-      <input id="loginUser" autocomplete="username" type="email" placeholder="you@example.com">
+      <input id="loginUser" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" inputmode="email" type="email" placeholder="you@example.com">
       <label>Password</label>
-      <input id="loginPass" type="password" autocomplete="current-password" placeholder="Password">
+      <input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Password">
       <label class="stay"><input type="checkbox" id="stayLogged" checked> Keep me signed in on this device</label>
-      <button class="btn" id="loginBtn">Sign In</button>
+      <button class="btn" id="loginBtn" type="submit">Sign In</button>
+      </form>
       <div class="err" id="loginErr"></div>
       <div class="swap">No account? <a id="toRegister">Register</a></div>
     </div>
@@ -1603,7 +1605,7 @@ if(_regBtn) _regBtn.onclick=async ()=>{
 };
 
 /* ---- Login ---- */
-document.getElementById('loginBtn').onclick=async ()=>{
+async function doLogin(){
   const email=document.getElementById('loginUser').value.trim();
   const p=document.getElementById('loginPass').value;
   const err=document.getElementById('loginErr'); err.textContent='';
@@ -1614,13 +1616,16 @@ document.getElementById('loginBtn').onclick=async ()=>{
   try{
     await FB_AUTH.setPersistence(stay?firebase.auth.Auth.Persistence.LOCAL:firebase.auth.Auth.Persistence.SESSION);
     await FB_AUTH.signInWithEmailAndPassword(email, p);
+    try{ if(stay && navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(_){}   // ask Safari not to clear the saved sign-in
     // update lastLogin (best-effort)
     const u=FB_AUTH.currentUser;
     if(u){ FB_DB.collection('users').doc(u.uid).set({ lastLogin: firebase.firestore.FieldValue.serverTimestamp(), email:(u.email||'').toLowerCase() }, {merge:true}).catch(()=>{}); }
     // onAuthStateChanged handles entering the app
   }catch(e){ err.textContent=fbErr(e); }
   btn.disabled=false; btn.textContent='Sign In';
-};
+}
+/* A real form submit lets iPad and iPhone offer to save and fill the password. */
+document.getElementById('loginForm').addEventListener('submit', function(ev){ ev.preventDefault(); doLogin(); });
 
 /* ---- Logout ---- */
 document.getElementById('logoutBtn').onclick=()=>{
