@@ -31,6 +31,7 @@
     nicet:'<circle cx="12" cy="4.3" r="1.6"/><path d="M12 1.2v1.1M12 6.2v1.1M9 4.3h1.1M13.9 4.3h1.1M9.9 2.2l.8.8M13.3 5.6l.8.8M14.1 2.2l-.8.8M10.7 5.6l-.8.8"/><rect x="3.5" y="8.6" width="17" height="9.4" rx="1.6"/><path d="M2 21h20"/><path d="M6.3 13.4l1.5 1.5 2.6-3"/><path d="M14 12.3l3.2 3.2M17.2 12.3l-3.2 3.2"/>',
     fieldtools:'<g transform="rotate(45 12 12) scale(1.04) translate(-.46 .2)"><path d="M8.7 9.6V4.7A1.7 1.7 0 0 1 10.4 3h3.2a1.7 1.7 0 0 1 1.7 1.7V6h-3.1v2.4h3.1v1.2h-1.7v11.2a1.6 1.6 0 0 1-3.2 0V9.6z"/></g><g transform="rotate(-45 12 12) scale(1.04) translate(-.46 .2)"><g transform="translate(24 0) scale(-1 1)"><path d="M8.7 9.6V4.7A1.7 1.7 0 0 1 10.4 3h3.2a1.7 1.7 0 0 1 1.7 1.7V6h-3.1v2.4h3.1v1.2h-1.7v11.2a1.6 1.6 0 0 1-3.2 0V9.6z"/></g></g>',
     techcards:'<circle cx="8.3" cy="8.6" r="2.7"/><path d="M4.9 7.4a3.4 3.4 0 0 1 6.8 0"/><path d="M3.9 7.4h8.8"/><path d="M2.5 20.5v-1.2a5.6 5.6 0 0 1 5.6-5.6h.4"/><circle cx="16.9" cy="16.4" r="5.2"/><path d="M16.9 16.4l2.3-3"/>',
+    hydrant:'<path d="M8.6 9V8a3.4 3.4 0 0 1 6.8 0v1"/><path d="M10.8 4.6h2.4"/><path d="M8.2 9h7.6v10H8.2z"/><path d="M5 11.2h3.2v3H5zM15.8 11.2H19v3h-3.2z"/><path d="M6.5 19h11M6 21.4h12"/>',
     pipecalc:'<rect x="2.4" y="2.6" width="10.8" height="18.8" rx="2"/><path d="M5.2 6.6h5.2"/><path d="M5.6 11h.01M8 11h.01M10.4 11h.01M5.6 14.2h.01M8 14.2h.01M10.4 14.2h.01M5.6 17.4h.01M8 17.4h.01M10.4 17.4h.01" stroke-width="2.3"/><path d="M18.1 9.6s3.6 3.7 3.6 6.2a3.6 3.6 0 0 1-7.2 0c0-2.5 3.6-6.2 3.6-6.2z"/>',
   };
 
@@ -38,7 +39,7 @@
   var LINKS = [
     {name:'Announcements',           cat:'News',    access:'Everyone',     page:'announcements',  url:'announcements.html', color:'#1f7a3d', icon:'megaphone', desc:'Department news — new hires, projects, updates, and events.'},
     {name:'ITM Inspection Reports',  cat:'Field',   access:'',             page:'itm',            url:'itm-reports.html', color:'#1565c0', icon:'doc', desc:'NFPA 25 inspection report forms with PDF output.'},
-    {name:'Field Tools', cat:'Field', access:'', page:'home', anyOf:['servicetrade','troubleshooting','frequencies','library','nicet','pipevolume'], url:'field-tools.html', color:'#c2570c', icon:'fieldtools', desc:'ServiceTrade, troubleshooting guide, NFPA 25 frequencies, library, NICET, and the pipe volume calculator.'},
+    {name:'Field Tools', cat:'Field', access:'', page:'home', anyOf:['servicetrade','troubleshooting','frequencies','library','nicet','pipevolume','hydrantflow'], url:'field-tools.html', color:'#c2570c', icon:'fieldtools', desc:'ServiceTrade, troubleshooting guide, NFPA 25 frequencies, library, NICET, the pipe volume calculator, and the hydrant flow test report.'},
     {name:'Tech Cards', cat:'Tech', access:'', page:'home', anyOf:['inventory','fleet','timeoff','oncall'], url:'tech-cards.html', color:'#2b4a80', icon:'techcards', desc:'Personal inventory, fleet service, time-off requests, and the on-call rotation.'},
     {name:'Local Dispatch Numbers',  cat:'Field',   access:'',             page:'dispatch',       url:'fire-dispatch-directory.html', color:'#6d3bb5', icon:'pin', desc:'Fire department dispatch numbers by city — searchable, tap to call.'},
     {name:'Fleet Service Records',   cat:'Management', access:'', page:'fleet', url:'fleet-requests.html', color:'#2c6950', icon:'clipboard-check', desc:'Review assigned fleet requests, update status, and print service reports.', roles:['manager','admin']},
@@ -58,7 +59,8 @@
     {name:'NFPA 25 Frequencies',     cat:'Field',   access:'',             page:'frequencies',    url:'nfpa25-frequencies.html', color:'#d12f2f', icon:'hourglass', desc:'Searchable test and inspection frequency lookup by device — confirm when an item is due.'},
     {name:'Library',                 cat:'Field',   access:'',             page:'library',        url:'nfpa-field-library.html', color:'#5e60a8', icon:'book', desc:'NFPA & manufacturer datasheets, recalls, obsolete cross-reference, and field tables.'},
     {name:'NICET',                   cat:'Field',   access:'Everyone',     page:'nicet',          url:'nicet-study.html', color:'#0e7490', icon:'nicet', desc:'NICET ITM certification study centers — Levels I, II, and III (NFPA 25).'},
-    {name:'Pipe Volume Calculator', cat:'Field', access:'', page:'pipevolume', url:'pipe-volume.html', color:'#1f6f8b', icon:'pipecalc', desc:'Water volume in steel sprinkler pipe by size and schedule, fill make-up, and expansion tank sizing.'}
+    {name:'Pipe Volume Calculator', cat:'Field', access:'', page:'pipevolume', url:'pipe-volume.html', color:'#1f6f8b', icon:'pipecalc', desc:'Water volume in steel sprinkler pipe by size and schedule, fill make-up, and expansion tank sizing.'},
+    {name:'Hydrant Flow Test', cat:'Field', access:'', page:'hydrantflow', url:'hydrant-flow-test.html', color:'#b3261e', icon:'hydrant', desc:'NFPA 291 hydrant flow test report with pitot flow calculations, signature, and PDF download.'}
   ];
 
   /* Cards inside the Tech Cards page (tech-cards.html). */

@@ -595,6 +595,7 @@ window.PERM = (function () {
       ["help","Help & Bug Fix","Open the help page, quick help topics, and bug-fix form"],
       ["library","NFPA Field Library","Open the NFPA Field Library reference page"],
       ["pipevolume","Pipe Volume Calculator","Open the pipe volume, fill make-up, and expansion tank calculator"],
+      ["hydrantflow","Hydrant Flow Test","Open and save NFPA 291 hydrant flow test reports"],
       ["bathroom","SwitchBack TD","Play SwitchBack TD and view its leaderboard"],
       ["nicet","NICET Study","Open the NICET study guides, flashcards, and practice quizzes"],
       ["itm","ITM Inspection Reports","Create, view, and submit NFPA 25 ITM reports"],
@@ -626,11 +627,11 @@ window.PERM = (function () {
      what is already in force. admin = every page. */
   var DEFAULTS = {
     new:    ["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","bathroom","nicet","timeoff","fleet"],
-    tech:   ["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","fleet"],
+    tech:   ["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","hydrantflow","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","fleet"],
     temp:   ["home","troubleshooting","frequencies","help","library","pipevolume","bathroom","nicet","fleet"],
-    office: ["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","fleet","quoting","faquoting","payroll","administration"],
+    office: ["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","hydrantflow","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","fleet","quoting","faquoting","payroll","administration"],
     finance:["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","bathroom","nicet","timeoff","fleet","finance","payroll","administration"],
-    manager:["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","quoting","faquoting","administration","fleet","payroll"],
+    manager:["home","announcements","sop","dispatch","troubleshooting","frequencies","incident","help","library","pipevolume","hydrantflow","bathroom","nicet","timeoff","itm","servicetrade","oncall","inventory","quoting","faquoting","administration","fleet","payroll"],
     admin:null
   };
   var ALL = [];

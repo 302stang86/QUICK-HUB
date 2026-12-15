@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1B2A4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quick Hub">
+<link rel="stylesheet" href="fdec-bg.css">
+<script type="module" src="fdec-auth.js" data-page="hydrantflow"></script>
+<script defer src="fdec-offline.js"></script>
+<script defer src="fdec-header.js?v=88-industrial"></script>
+<title>Hydrant Flow Test Report — FDEC Quick Hub</title>
+<meta name="fdec-page-title" content="Hydrant Flow Test Report">
+<style>
+/* Plan: navy + fire red letter-size report; on screen a sheet on gray, in print a clean form. */
+:root{color-scheme:light;--navy:#14284b;--red:#b3261e;--ink:#1c1f24;--mute:#5b6270;--line:#c9ced8;--bg:#e9ecf1;--sheet:#fff;--fill:#f6f8fb;--ok:#1d6b3a}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--ink);font:14px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+html,body{overflow-x:hidden;max-width:100%}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--fill);border:1px solid var(--line);border-radius:4px;padding:5px 7px;width:100%;min-width:0;max-width:100%;display:block}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;min-height:31px}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--navy);outline-offset:-1px}
+label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true"></div>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px}
+.bar strong{margin-right:auto;font-size:15px}
+.bar button{background:#ffffff1f;color:#fff;border:1px solid #ffffff55;border-radius:4px;padding:6px 10px;font:inherit;cursor:pointer}
+.bar button:hover{background:#ffffff33}
+.bar button.primary{background:var(--red);border-color:var(--red);font-weight:600}
+.bar button:disabled{opacity:.6;cursor:wait}
+.bar .status{font-size:12px;opacity:.8;width:100%}
+@media (min-width:760px){.bar .status{width:auto}}
+@media (max-width:640px){
+  .bar{padding:8px;gap:6px;padding-top:max(8px,env(safe-area-inset-top))}
+  .bar strong{width:100%;font-size:14px}
+  .bar button{flex:1 1 30%;padding:10px 4px;font-size:13px;min-height:42px}
+  .bar .status{font-size:11.5px}
+}
+</style>
+<div class="bar no-print">
+  <button type="button" id="btnPdf" class="primary">Save as PDF</button>
+  <button type="button" id="btnPrint">Print</button>
+  <button type="button" id="btnExport">Copy data</button>
+  <button type="button" id="btnImport">Paste data</button>
+  <button type="button" id="btnNew">New report</button>
+  <span class="status" id="status">Draft saves automatically in this browser.</span>
+</div>
+
+<style>
+.sheet{max-width:8.5in;margin:16px auto;background:var(--sheet);padding:.45in .5in;box-shadow:0 2px 12px #0002}
+.hdr{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--red);padding-bottom:10px}
+.logo{width:88px;height:64px;display:flex;align-items:center;justify-content:center;flex:none}
+.logo img{max-width:100%;max-height:100%}
+.logo .badge{width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.03em}
+.hdr .co{flex:1}
+.hdr .co .n{font-size:17px;font-weight:700;color:var(--navy)}
+.hdr .co .t{font-size:20px;font-weight:700;margin-top:2px}
+.hdr .co .s{font-size:11.5px;color:var(--mute)}
+.hdr .meta{width:170px;display:grid;gap:6px}
+@media screen and (max-width:640px){
+  .sheet{margin:0;padding:14px 12px 28px;box-shadow:none}
+  .hdr{flex-wrap:wrap;gap:10px}
+  .logo{width:56px;height:56px}.logo .badge{width:52px;height:52px;font-size:13px}
+  .hdr .co{flex:1 1 calc(100% - 70px);min-width:0}
+  .hdr .co .n{font-size:14px}.hdr .co .t{font-size:17px}
+  .hdr .meta{width:100%;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  input,select,textarea{font-size:16px;padding:9px 10px;min-height:42px}
+  label{font-size:11.5px}
+}
+</style>
+<main class="sheet" id="sheet">
+<header class="hdr">
+  <div class="logo" id="logoBox"><div class="badge">FDEC</div></div>
+  <div class="co">
+    <div class="n">Fire Defense Equipment Company, Inc.</div>
+    <div class="t">Fire Hydrant Flow Test Report</div>
+    <div class="s">Conducted in accordance with NFPA 291 (National Fire Protection Association), Recommended Practice for Fire Flow Testing and Marking of Hydrants</div>
+  </div>
+  <div class="meta">
+    <div><label for="reportNo">Report no.</label><input id="reportNo" data-k></div>
+    <div><label for="testDate">Test date</label><input id="testDate" type="date" data-k></div>
+  </div>
+</header>
+
+<style>
+section.blk{margin-top:14px;break-inside:avoid}
+section.blk h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;margin:0 0 7px;color:#fff;background:var(--navy);padding:4px 8px;border-radius:3px}
+.g{display:grid;gap:8px 10px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.g>div,.hdr .meta>div,table.ot td{min-width:0}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
+@media screen and (max-width:640px){
+  .g{gap:10px}
+  .g>.c2,.g>.c3{grid-column:span 6}
+  .g>.c4,.g>.c5,.g>.c6,.g>.c8,.g>.c9,.g>.c12{grid-column:span 12}
+  section.blk{margin-top:18px}
+}
+.sub{font-size:12px;font-weight:600;color:var(--navy);margin:10px 0 6px;border-bottom:1px solid var(--line);padding-bottom:2px}
+</style>
+<section class="blk">
+  <h2>Project information</h2>
+  <div class="g">
+    <div class="c6"><label for="customer">Customer</label><input id="customer" data-k></div>
+    <div class="c3"><label for="jobNo">Job no.</label><input id="jobNo" data-k></div>
+    <div class="c3"><label for="testTime">Test time</label><input id="testTime" type="time" data-k></div>
+    <div class="c6"><label for="siteName">Site / building name</label><input id="siteName" data-k></div>
+    <div class="c6"><label for="siteAddr">Site address</label><input id="siteAddr" data-k></div>
+    <div class="c6"><label for="purpose">Purpose of test</label>
+      <select id="purpose" data-k>
+        <option value=""></option><option>Sprinkler system hydraulic design</option><option>Water supply verification</option>
+        <option>Authority having jurisdiction request</option><option>Periodic hydrant flow test</option><option>Other</option>
+      </select></div>
+    <div class="c6"><label for="purposeOther">Purpose details (where applicable)</label><input id="purposeOther" data-k></div>
+  </div>
+</section>
+
+<section class="blk">
+  <h2>Water purveyor and authority having jurisdiction (AHJ)</h2>
+  <div class="sub">Water purveyor</div>
+  <div class="g">
+    <div class="c4"><label for="wpName">Water purveyor</label><input id="wpName" data-k></div>
+    <div class="c4"><label for="wpContact">Contact name</label><input id="wpContact" data-k></div>
+    <div class="c4"><label for="wpPhone">Contact phone</label><input id="wpPhone" type="tel" data-k></div>
+    <div class="c4"><label for="wpNotified">Date / time notified</label><input id="wpNotified" type="datetime-local" data-k></div>
+    <div class="c4"><label for="wpPermit">Authorization / permit no.</label><input id="wpPermit" data-k></div>
+    <div class="c4"><label for="wpWitness">Purveyor witness</label><input id="wpWitness" data-k></div>
+  </div>
+  <div class="sub">Authority having jurisdiction</div>
+  <div class="g">
+    <div class="c4"><label for="ahjName">AHJ (agency)</label><input id="ahjName" data-k></div>
+    <div class="c4"><label for="ahjContact">Inspector / contact</label><input id="ahjContact" data-k></div>
+    <div class="c4"><label for="ahjPhone">Contact phone</label><input id="ahjPhone" type="tel" data-k></div>
+    <div class="c4"><label for="ahjNotified">Date / time notified</label><input id="ahjNotified" type="datetime-local" data-k></div>
+    <div class="c4"><label for="ahjPermit">AHJ permit / reference no.</label><input id="ahjPermit" data-k></div>
+    <div class="c4"><label for="ahjWitness">AHJ witness</label><input id="ahjWitness" data-k></div>
+  </div>
+</section>
+
+<section class="blk">
+  <h2>Test (residual) hydrant</h2>
+  <div class="g">
+    <div class="c3"><label for="rhId">Hydrant ID</label><input id="rhId" data-k></div>
+    <div class="c9"><label for="rhLoc">Location</label><input id="rhLoc" data-k></div>
+    <div class="c3"><label for="rhMain">Main size (in)</label><input id="rhMain" type="number" step="any" min="0" data-k></div>
+    <div class="c3"><label for="rhElev">Elevation (ft)</label><input id="rhElev" type="number" step="any" data-k></div>
+    <div class="c3"><label for="rhStatic">Static pressure (psi)</label><input id="rhStatic" type="number" step="any" min="0" data-k></div>
+    <div class="c3"><label for="rhResid">Residual pressure (psi)</label><input id="rhResid" type="number" step="any" min="0" data-k></div>
+    <div class="c4"><label for="gaugeSerial">Gauge serial no.</label><input id="gaugeSerial" data-k></div>
+    <div class="c4"><label for="gaugeCal">Gauge calibration date</label><input id="gaugeCal" type="date" data-k></div>
+    <div class="c4"><label>Pressure drop</label><div class="calc" id="dropOut">—</div></div>
+  </div>
+</section>
+
+<style>
+.calc{border:1px solid var(--line);border-radius:4px;padding:5px 7px;background:transparent;font-weight:600;min-height:31px;font-variant-numeric:tabular-nums}
+.calc.big{color:var(--ok)}
+table.ot{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+table.ot th{font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);text-align:left;padding:4px;border-bottom:1px solid var(--line);font-weight:600}
+table.ot td{padding:4px;vertical-align:middle;border-bottom:1px solid var(--line)}
+table.ot td:first-child{white-space:nowrap;font-weight:600}
+table.ot td.q{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.ot tfoot td{border-bottom:none;font-weight:700}
+table.ot input[type=checkbox]{width:auto;margin-right:4px}
+.formula{font-size:12px;color:var(--mute);margin-top:6px}
+tr.off td:not(:first-child){opacity:.4}
+@media screen and (max-width:640px){
+  table.ot,table.ot tbody,table.ot tfoot{display:block}
+  table.ot thead{display:none}
+  table.ot tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:10px}
+  table.ot td{display:block;border:none;padding:0}
+  table.ot td[data-label]::before{content:attr(data-label);display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-bottom:2px;font-weight:400}
+  table.ot td:first-child{grid-column:span 2;font-size:15px;display:flex;align-items:center;gap:6px}
+  table.ot td.ws{grid-column:span 2}
+  table.ot td.q{text-align:left;font-size:16px;color:var(--ok);align-self:end}
+  table.ot input[type=checkbox]{width:22px;height:22px;min-height:0}
+  tr.off td:not(:first-child){display:none}
+  table.ot tfoot tr{display:flex;justify-content:space-between;align-items:center;background:var(--fill);border-radius:6px;padding:12px;font-size:16px}
+  table.ot tfoot td{text-align:left!important}
+}
+</style>
+<section class="blk">
+  <h2>Flow hydrant</h2>
+  <div class="g">
+    <div class="c3"><label for="fhId">Hydrant ID</label><input id="fhId" data-k></div>
+    <div class="c9"><label for="fhLoc">Location</label><input id="fhLoc" data-k></div>
+    <div class="c3"><label for="fhMain">Main size (in)</label><input id="fhMain" type="number" step="any" min="0" data-k></div>
+    <div class="c3"><label for="fhElev">Elevation (ft)</label><input id="fhElev" type="number" step="any" data-k></div>
+    <div class="c3"><label for="fhDist">Distance from test hydrant (ft)</label><input id="fhDist" type="number" step="any" min="0" data-k></div>
+    <div class="c3"><label for="fhDur">Flow duration (min)</label><input id="fhDur" type="number" step="any" min="0" data-k></div>
+  </div>
+  <table class="ot">
+    <thead><tr><th>Outlet</th><th>Nominal size</th><th>Inside dia. (in)</th><th>Coefficient (c)</th><th>Pitot (psi)</th><th style="text-align:right">Flow (gpm)</th></tr></thead>
+    <tbody id="outlets"></tbody>
+    <tfoot><tr><td colspan="5" style="text-align:right">Total flow</td><td class="q" id="totalOut">—</td></tr></tfoot>
+  </table>
+  <div class="formula">Flow per outlet: Q = 29.83 × c × d² × √p, where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi).</div>
+</section>
+
+<style>
+.sig{border:1px solid var(--line);border-radius:4px;background:var(--fill);position:relative;height:96px;touch-action:none}
+.sig canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.sig .x{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--mute);pointer-events:none}
+.sig button{position:absolute;right:6px;top:6px;font-size:11px;padding:2px 8px;border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:3px;cursor:pointer}
+.cert{font-size:11px;color:var(--mute);margin-top:10px}
+@media screen and (max-width:640px){.sig{height:160px}.sig button{padding:8px 14px;font-size:13px}.cert{font-size:12px}}
+</style>
+<section class="blk">
+  <h2>Tester certification</h2>
+  <div class="g">
+    <div class="c8"><label for="testerName">Tester name</label><input id="testerName" data-k></div>
+    <div class="c4"><label for="sigDate">Date</label><input id="sigDate" type="date" data-k></div>
+    <div class="c12"><label>Tester signature</label>
+      <div class="sig"><canvas id="sigPad"></canvas><span class="x">✕ Sign here</span><button type="button" class="no-print" id="sigClear">Clear</button></div>
+    </div>
+  </div>
+  <p class="cert">I certify that this flow test was conducted in accordance with NFPA 291 and that the results above are accurate as observed at the date and time of the test. Results reflect water supply conditions at the time of testing only and may vary with demand, season, and system changes.</p>
+</section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--sheet);color:var(--ink);border-radius:8px;padding:16px;max-width:560px;width:100%}
+.modal h3{margin:0 0 8px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.modal .acts button{padding:7px 14px;border-radius:4px;border:1px solid var(--line);background:var(--fill);color:var(--ink);font:inherit;cursor:pointer}
+.modal .acts button.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+@media print{
+  @page{size:letter;margin:.4in}
+  :root{--ink:#000;--mute:#444;--line:#888;--sheet:#fff;--fill:#fff;--navy:#14284b;--red:#b3261e;--ok:#000}
+  body{background:#fff;font-size:11px}
+  .no-print,.modal{display:none!important}
+  .sheet{box-shadow:none;margin:0;padding:0;max-width:none}
+  input,select,textarea{border:none;border-bottom:1px solid #888;border-radius:0;padding:1px 2px;background:#fff;-webkit-appearance:none;appearance:none}
+  textarea{border:1px solid #888;resize:none}
+  section.blk{margin-top:8px}
+  section.blk h2{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#14284b!important;color:#fff!important;padding:2px 6px}
+  .logo .badge,.hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sig{background:#fff;height:70px}
+  .sig .x{display:none}
+  .g{gap:4px 8px}
+  .calc{border:none;border-bottom:1px solid #888;border-radius:0;padding:1px 2px;min-height:0}
+}
+</style>
+<div class="modal" id="modal"><div class="box">
+  <h3 id="mTitle"></h3><div id="mBody"></div>
+  <div class="acts"><button type="button" id="mCancel">Cancel</button><button type="button" class="pri" id="mOk">OK</button></div>
+</div></div>
+
+<script>
+(function(){
+const KEY='fdec-hydrant-flow-v1', TESTER='fdec-hydrant-tester-v1';
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* Outlet coefficients per NFPA 291 */
+const COEF=[["0.90","0.90 – smooth, well-rounded"],["0.80","0.80 – square, sharp"],["0.70","0.70 – square, projecting into barrel"],["custom","Custom"]];
+const SIZES=[["2.5","2½ in hose"],["4.5","4½ in pumper"],["custom","Other"]];
+const tb=$('outlets');
+for(let i=1;i<=2;i++){
+  const tr=document.createElement('tr');tr.id='row'+i;
+  tr.innerHTML=`<td><input type="checkbox" id="o${i}On" data-k ${i===1?'checked':''} aria-label="Outlet ${i} flowing"><span>Outlet #${i}</span></td>
+  <td data-label="Nominal size"><select id="o${i}Size" data-k>${SIZES.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></td>
+  <td data-label="Inside dia. (in)"><input id="o${i}Dia" type="number" inputmode="decimal" step="0.001" min="0" data-k></td>
+  <td data-label="Coefficient (c)" class="ws"><select id="o${i}Coef" data-k>${COEF.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select>
+      <input id="o${i}CoefC" type="number" inputmode="decimal" step="0.01" min="0" max="1" placeholder="c" data-k style="margin-top:4px;display:none"></td>
+  <td data-label="Pitot (psi)"><input id="o${i}Pitot" type="number" inputmode="decimal" step="any" min="0" data-k></td>
+  <td data-label="Flow (gpm)" class="q" id="o${i}Q">—</td>`;
+  tb.appendChild(tr);
+  $('o'+i+'Size').addEventListener('change',e=>{if(e.target.value!=='custom')$('o'+i+'Dia').value=e.target.value;calc();save()});
+}
+$('o1Dia').value='2.5';$('o2Dia').value='2.5';
+
+const fields=()=>[...document.querySelectorAll('[data-k]')];
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+
+function calc(){
+  const s=parseFloat($('rhStatic').value), r=parseFloat($('rhResid').value);
+  if(isFinite(s)&&isFinite(r)&&s>0){const d=s-r;$('dropOut').textContent=`${d.toFixed(1)} psi (${(d/s*100).toFixed(1)}%)`}else $('dropOut').textContent='—';
+  let total=0,any=false;
+  for(let i=1;i<=2;i++){
+    const on=$('o'+i+'On').checked;$('row'+i).classList.toggle('off',!on);
+    const cs=$('o'+i+'Coef').value;$('o'+i+'CoefC').style.display=cs==='custom'?'block':'none';
+    const c=cs==='custom'?parseFloat($('o'+i+'CoefC').value):parseFloat(cs);
+    const d=parseFloat($('o'+i+'Dia').value), p=parseFloat($('o'+i+'Pitot').value);
+    let out='—';
+    if(on&&c>0&&d>0&&p>=0&&isFinite(p)){const q=29.83*c*d*d*Math.sqrt(p);total+=q;any=true;out=fmt(q)}
+    $('o'+i+'Q').textContent=out;
+  }
+  $('totalOut').textContent=any?fmt(total)+' gpm':'—';
+}
+
+/* Signature pad */
+const cv=$('sigPad'),ctx=cv.getContext('2d');let sigData='',drawing=false;
+function sizePad(){const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#14284b';if(sigData)drawSig(sigData)}
+function drawSig(u){const im=new Image();im.onload=()=>{const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);ctx.drawImage(im,0,0,r.width,r.height)};im.src=u}
+const pt=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);ctx.beginPath();ctx.moveTo(x,y)});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pt(e);ctx.lineTo(x,y);ctx.stroke()});
+const endSig=()=>{if(!drawing)return;drawing=false;sigData=cv.toDataURL('image/png');save()};
+cv.addEventListener('pointerup',endSig);cv.addEventListener('pointercancel',endSig);
+$('sigClear').addEventListener('click',()=>{sigData='';const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);save()});
+window.addEventListener('resize',sizePad);
+
+/* Save / load */
+function collect(){const o={};fields().forEach(f=>o[f.id]=f.type==='checkbox'?f.checked:f.value);o._sig=sigData;return o}
+function apply(o){fields().forEach(f=>{if(!(f.id in o))return;if(f.type==='checkbox')f.checked=!!o[f.id];else f.value=o[f.id]});sigData=o._sig||'';sizePad();if(!sigData){const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height)}calc()}
+let t;function save(){clearTimeout(t);t=setTimeout(()=>{const ok=store.set(KEY,JSON.stringify(collect()));store.set(TESTER,JSON.stringify({testerName:$('testerName').value}));$('status').textContent=ok?'Draft saved '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):'Draft could not be saved in this browser.'},300)}
+document.addEventListener('input',e=>{if(e.target.matches('[data-k]')){calc();save()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-k]')){calc();save()}});
+
+/* Modal */
+function modal(title,html,okText,onOk,cancelText,onCancel){
+  $('mTitle').textContent=title;$('mBody').innerHTML=html;$('mOk').textContent=okText||'OK';$('mCancel').textContent=cancelText||'Cancel';
+  $('modal').classList.add('on');
+  $('mOk').onclick=()=>{$('modal').classList.remove('on');onOk&&onOk()};
+  $('mCancel').onclick=()=>{$('modal').classList.remove('on');onCancel&&onCancel()};
+}
+
+$('btnNew').addEventListener('click',()=>modal('Start a new report?','<p>This clears every field on the current report. The tester name is kept.</p>','Clear report',()=>{
+  fields().forEach(f=>{if(f.type==='checkbox')f.checked=f.id==='o1On';else if(f.tagName==='SELECT')f.selectedIndex=0;else f.value=''});
+  $('o1Dia').value='2.5';$('o2Dia').value='2.5';sigData='';const r=cv.getBoundingClientRect();ctx.clearRect(0,0,r.width,r.height);
+  const tt=JSON.parse(store.get(TESTER)||'{}');$('testerName').value=tt.testerName||'';
+  $('testDate').value=$('sigDate').value=new Date().toLocaleDateString('en-CA');calc();save();
+}));
+
+$('btnExport').addEventListener('click',async()=>{
+  const txt=JSON.stringify(collect());
+  try{await navigator.clipboard.writeText(txt);$('status').textContent='Report data copied. Paste it into a file or email to keep it.'}
+  catch(e){modal('Copy report data','<p>Select all of the text below and copy it.</p><textarea rows="8" readonly id="expTxt"></textarea>','Done');$('expTxt').value=txt;$('expTxt').select()}
+});
+$('btnImport').addEventListener('click',()=>{
+  modal('Paste report data','<p>Paste data copied from this tool. It replaces the current report.</p><textarea rows="8" id="impTxt"></textarea><p id="impErr" style="color:var(--red)"></p>','Load',()=>{
+    try{apply(JSON.parse($('impTxt').value));save()}catch(e){setTimeout(()=>{$('btnImport').click();$('impErr').textContent='That text is not valid report data.'},0)}
+  });
+});
+
+$('btnPrint').addEventListener('click',()=>{
+  try{window.print()}catch(e){}
+  
+});
+
+/* Save as PDF (jsPDF loaded on demand, same CDN failover as the other hub pages) */
+let pdfLoad=null;
+function loadPdf(){
+  if(window.jspdf&&window.jspdf.jsPDF)return Promise.resolve(true);
+  if(pdfLoad)return pdfLoad;
+  const urls=['https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js'];
+  pdfLoad=(async()=>{
+    for(const u of urls){
+      const ok=await new Promise(res=>{
+        const sc=document.createElement('script');sc.src=u;sc.async=true;
+        const t=setTimeout(()=>{sc.remove();res(false)},7500);
+        sc.onload=()=>{clearTimeout(t);res(!!(window.jspdf&&window.jspdf.jsPDF))};
+        sc.onerror=()=>{clearTimeout(t);sc.remove();res(false)};
+        document.head.appendChild(sc);
+      });
+      if(ok)return true;
+    }
+    return false;
+  })();
+  pdfLoad.then(r=>{if(!r)pdfLoad=null});
+  return pdfLoad;
+}
+const val=id=>{const e=$(id);return e?String(e.value).trim():''};
+const fDate=x=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(x);return m?m[2]+'/'+m[3]+'/'+m[1]:x};
+const fTime=x=>{const m=/^(\d\d):(\d\d)/.exec(x);if(!m)return x;let h=+m[1];const ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+m[2]+' '+ap};
+const fDT=x=>{const p=x.split('T');return p.length===2?fDate(p[0])+' '+fTime(p[1]):x};
+const selText=id=>{const e=$(id);return e&&e.selectedOptions[0]?e.selectedOptions[0].text:''};
+function sigSize(u){return new Promise(res=>{if(!u)return res(null);const im=new Image();im.onload=()=>res({w:im.naturalWidth,h:im.naturalHeight});im.onerror=()=>res(null);im.src=u})}
+
+async function makePdf(){
+  const doc=new window.jspdf.jsPDF({unit:'pt',format:'letter',compress:true});
+  const W=612,M=36,CW=W-2*M,BOT=758,NAVY=[20,40,75],RED=[179,38,30],GRAY=[91,98,112];
+  let y=M;
+  const need=h=>{if(y+h>BOT){doc.addPage();y=M}};
+  const font=(st,sz,col)=>{doc.setFont('helvetica',st);doc.setFontSize(sz);doc.setTextColor(...(col||[0,0,0]))};
+
+  /* header */
+  doc.setFillColor(...RED);doc.circle(M+22,y+24,22,'F');
+  font('bold',11,[255,255,255]);doc.text('FDEC',M+22,y+28,{align:'center'});
+  font('bold',11,NAVY);doc.text('Fire Defense Equipment Company, Inc.',M+58,y+12);
+  font('bold',17);doc.text('Fire Hydrant Flow Test Report',M+58,y+31);
+  font('normal',7,GRAY);doc.text(doc.splitTextToSize('Conducted in accordance with NFPA 291, Recommended Practice for Fire Flow Testing and Marking of Hydrants',330),M+58,y+42);
+  font('normal',7,GRAY);doc.text('REPORT NO.',W-M,y+9,{align:'right'});
+  font('bold',10);doc.text(val('reportNo')||' ',W-M,y+20,{align:'right'});
+  font('normal',7,GRAY);doc.text('TEST DATE',W-M,y+32,{align:'right'});
+  font('bold',10);doc.text(fDate(val('testDate'))||' ',W-M,y+43,{align:'right'});
+  doc.setDrawColor(...RED);doc.setLineWidth(2);doc.line(M,y+58,W-M,y+58);doc.setLineWidth(0.5);
+  y+=60;
+
+  function section(t){need(60);y+=4;doc.setFillColor(...NAVY);doc.rect(M,y,CW,15,'F');font('bold',9,[255,255,255]);doc.text(t.toUpperCase(),M+6,y+10.5);y+=20}
+  function sub(t){need(50);font('bold',9,NAVY);doc.text(t,M,y+8);doc.setDrawColor(200);doc.line(M,y+11,W-M,y+11);y+=17}
+  function row(items){
+    const gap=8,unit=(CW-gap*11)/12;let x=M;
+    font('bold',9.5);
+    const cells=items.map(it=>{const sp=it[2];const w=unit*sp+gap*(sp-1);return{l:it[0],lines:doc.splitTextToSize(it[1]||' ',w-2),w}});
+    const n=Math.max(...cells.map(c=>c.lines.length)),h=10+n*11;
+    need(h+4);
+    cells.forEach(c=>{
+      font('normal',6.5,GRAY);doc.text(c.l.toUpperCase(),x,y+6);
+      font('bold',9.5);doc.text(c.lines,x,y+18);
+      doc.setDrawColor(170);doc.line(x,y+h-2,x+c.w,y+h-2);x+=c.w+gap;
+    });
+    y+=h+2;
+  }
+
+  section('Project information');
+  row([['Customer',val('customer'),6],['Job no.',val('jobNo'),3],['Test time',fTime(val('testTime')),3]]);
+  row([['Site / building name',val('siteName'),6],['Site address',val('siteAddr'),6]]);
+  row([['Purpose of test',val('purpose'),6],['Purpose details',val('purposeOther'),6]]);
+
+  section('Water purveyor and authority having jurisdiction (AHJ)');
+  sub('Water purveyor');
+  row([['Water purveyor',val('wpName'),4],['Contact name',val('wpContact'),4],['Contact phone',val('wpPhone'),4]]);
+  row([['Date / time notified',fDT(val('wpNotified')),4],['Authorization / permit no.',val('wpPermit'),4],['Purveyor witness',val('wpWitness'),4]]);
+  sub('Authority having jurisdiction');
+  row([['AHJ (agency)',val('ahjName'),4],['Inspector / contact',val('ahjContact'),4],['Contact phone',val('ahjPhone'),4]]);
+  row([['Date / time notified',fDT(val('ahjNotified')),4],['AHJ permit / reference no.',val('ahjPermit'),4],['AHJ witness',val('ahjWitness'),4]]);
+
+  section('Test (residual) hydrant');
+  row([['Hydrant ID',val('rhId'),3],['Location',val('rhLoc'),9]]);
+  const drop=$('dropOut').textContent;
+  row([['Main size (in)',val('rhMain'),3],['Elevation (ft)',val('rhElev'),3],['Static pressure (psi)',val('rhStatic'),3],['Residual pressure (psi)',val('rhResid'),3]]);
+  row([['Gauge serial no.',val('gaugeSerial'),4],['Gauge calibration date',fDate(val('gaugeCal')),4],['Pressure drop',drop==='—'?'':drop,4]]);
+
+  section('Flow hydrant');
+  row([['Hydrant ID',val('fhId'),3],['Location',val('fhLoc'),9]]);
+  row([['Main size (in)',val('fhMain'),3],['Elevation (ft)',val('fhElev'),3],['Dist. from test hydrant (ft)',val('fhDist'),3],['Flow duration (min)',val('fhDur'),3]]);
+
+  /* outlet table */
+  const cols=[[ 'Outlet',60],['Nominal size',110],['Inside dia. (in)',90],['Coefficient (c)',100],['Pitot (psi)',80],['Flow (gpm)',100]];
+  need(80);
+  doc.setFillColor(240,243,247);doc.rect(M,y,CW,16,'F');
+  let x=M;font('bold',8,GRAY);
+  cols.forEach((c,i)=>{if(i===5)doc.text(c[0],x+c[1]-6,y+11,{align:'right'});else doc.text(c[0],x+6,y+11);x+=c[1]});
+  y+=16;
+  let shown=0;
+  for(let i=1;i<=2;i++){
+    if(!$('o'+i+'On').checked)continue;shown++;
+    const cs=$('o'+i+'Coef').value;
+    const cells=['#'+i,selText('o'+i+'Size'),val('o'+i+'Dia'),cs==='custom'?val('o'+i+'CoefC'):cs,val('o'+i+'Pitot'),$('o'+i+'Q').textContent.replace('—','')];
+    need(20);x=M;font('normal',9.5);
+    cells.forEach((t,j)=>{if(j===5){font('bold',9.5);doc.text(t,x+cols[j][1]-6,y+13,{align:'right'})}else doc.text(String(t),x+6,y+13);x+=cols[j][1]});
+    doc.setDrawColor(200);doc.line(M,y+18,W-M,y+18);y+=19;
+  }
+  if(!shown){need(22);font('normal',9.5,GRAY);doc.text('No outlets flowing',M+6,y+14);doc.line(M,y+20,W-M,y+20);y+=21}
+  need(24);
+  const tot=$('totalOut').textContent;
+  font('bold',10);doc.text('Total flow',M+cols[0][1]+cols[1][1]+cols[2][1]+cols[3][1]+cols[4][1]-6,y+15,{align:'right'});
+  doc.text(tot==='—'?'':tot,W-M-6,y+15,{align:'right'});
+  y+=24;
+  font('normal',7.5,GRAY);
+  const fl=doc.splitTextToSize('Flow per outlet: Q = 29.83 x c x d^2 x sqrt(p), where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi).',CW);
+  need(fl.length*10+4);doc.text(fl,M,y+8);y+=fl.length*10+6;
+
+  /* certification */
+  section('Tester certification');
+  row([['Tester name',val('testerName'),8],['Date',fDate(val('sigDate')),4]]);
+  const sz=await sigSize(sigData);
+  need(86);
+  font('normal',6.5,GRAY);doc.text('TESTER SIGNATURE',M,y+6);
+  const bx=M,by=y+9,bw=280,bh=44;
+  doc.setDrawColor(170);doc.rect(bx,by,bw,bh);
+  if(sz){const r=Math.min((bw-8)/sz.w,(bh-8)/sz.h);const iw=sz.w*r,ih=sz.h*r;doc.addImage(sigData,'PNG',bx+(bw-iw)/2,by+(bh-ih)/2,iw,ih)}
+  y=by+bh+6;
+  font('normal',7.5,GRAY);
+  const cert=doc.splitTextToSize('I certify that this flow test was conducted in accordance with NFPA 291 and that the results above are accurate as observed at the date and time of the test. Results reflect water supply conditions at the time of testing only and may vary with demand, season, and system changes.',CW);
+  need(cert.length*10+4);doc.text(cert,M,y+8);y+=cert.length*10;
+
+  /* footer */
+  const n=doc.getNumberOfPages();
+  for(let p=1;p<=n;p++){doc.setPage(p);font('normal',7,GRAY);doc.text('Fire Defense Equipment Company, Inc. - Fire Hydrant Flow Test Report'+(val('reportNo')?' - '+val('reportNo'):''),M,772);doc.text('Page '+p+' of '+n,W-M,772,{align:'right'})}
+
+  const tag=(val('siteName')||val('customer')||'report').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'report';
+  const name='Hydrant-Flow-Test-'+tag+'-'+(val('testDate')||new Date().toLocaleDateString('en-CA'))+'.pdf';
+  doc.save(name);
+  return name;
+}
+$('btnPdf').addEventListener('click',async()=>{
+  const b=$('btnPdf');b.disabled=true;$('status').textContent='Building PDF…';
+  try{
+    if(!await loadPdf())throw new Error('PDF library unavailable');
+    const name=await makePdf();$('status').textContent='PDF saved: '+name;
+  }catch(e){
+    console.error(e);
+    $('status').textContent='Could not build the PDF. Check your connection and try again, or use Print and choose Save as PDF.';
+  }
+  b.disabled=false;
+});
+
+/* Init */
+document.querySelectorAll('input[type=number]').forEach(n=>{if(!n.hasAttribute('inputmode'))n.setAttribute('inputmode','decimal')});
+sizePad();
+const saved=store.get(KEY);
+if(saved){try{apply(JSON.parse(saved))}catch(e){}}
+else{const tt=JSON.parse(store.get(TESTER)||'{}');$('testerName').value=tt.testerName||'';$('testDate').value=$('sigDate').value=new Date().toLocaleDateString('en-CA')}
+calc();
+})();
+</script>
+</body>
+</html>

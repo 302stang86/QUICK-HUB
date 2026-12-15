@@ -76,6 +76,10 @@
  .hp-grid{column-count:2;column-gap:12px}
  .hp-grid>.hp-card{break-inside:avoid;-webkit-column-break-inside:avoid;display:inline-block;width:100%;box-sizing:border-box;margin:0 0 12px}
  .hp-card{background:#fff;border:1px solid #e4e7ea;border-left:5px solid var(--hc,#5b6570);border-radius:10px;padding:12px 15px;box-shadow:0 2px 8px rgba(16,24,40,.06)}
+ .hp-card.hp-wide{column-span:all;display:block;margin-bottom:12px}
+ .hp-figlink{display:block;margin:8px 0 2px;border:1px solid #d6dce4;border-radius:8px;overflow:hidden;background:#fff}
+ .hp-figlink img{display:block;width:100%;height:auto}
+ .hp-cap{font-size:12px!important;color:#5b6570!important;margin:0 0 8px!important}
  .hp-card h3{margin:0 0 2px;font-size:15px;color:#1B2A4A}
  .hp-who{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--hc,#5b6570);margin:0 0 6px}
  .hp-card p{margin:0 0 6px;font-size:13.5px;color:#33404f;line-height:1.45}
@@ -101,7 +105,7 @@
 <input type="search" id="hpSearch" placeholder="Search help&hellip;" autocomplete="off"></div>
 <h2 class="hp-sec" data-sec>Getting around</h2><div class="hp-grid"><div class="hp-card" style="--hc:#1565c0"><h3>Navigate Quick Hub &mdash; where things are</h3><div class="hp-who">Everyone</div><p>Quick Hub opens on the Home page, which shows one card for each tool you can use. The cards you see depend on your role, so a technician sees fewer cards than a manager or administrator. Tap a card to open it. Every tool has a link in the top-left corner (Hub or Employee Hub) that returns you to Home.</p>
 <ul><li>Home cards for technicians: Announcements, ITM Inspection Reports, Field Tools, Tech Cards, Local Dispatch Numbers, SwitchBack TD and Help. Weekly Time Sheet and Expense Reports appear once an administrator releases them.</li>
-<li>Field Tools opens ServiceTrade, Troubleshooting Guide, NFPA 25 Frequencies, Library, NICET and the Pipe Volume Calculator.</li>
+<li>Field Tools opens ServiceTrade, Troubleshooting Guide, NFPA 25 Frequencies, Library, NICET, the Pipe Volume Calculator and Hydrant Flow Test.</li>
 <li>Tech Cards opens Personal Inventory, Fleet Service, Time-Off Requests and On-Call Rotation.</li>
 <li>Managers and office staff also see Quoting and Fire Alarm Proposals. Managers also see Fleet Service Records. Managers, administrators, office and finance see Administration.</li>
 <li>The small badge in the corner shows Online, Offline or Syncing. Your name in the header is the name set in the employee roster.</li></ul>
@@ -168,6 +172,7 @@
 <h2 class="hp-sec" data-sec>Field tools</h2><div class="hp-grid"><div class="hp-card" style="--hc:#c2570c"><h3>Field tools &mdash; where to find them</h3><div class="hp-who">Everyone</div><p>Home, then Field Tools. Each tool has its own topic on this page.</p>
 <ul><li>ServiceTrade: opens ServiceTrade in a new tab for jobs, service records and deficiencies.</li>
 <li>NFPA 25 Frequencies: search a device to confirm how often it must be inspected or tested.</li>
+<li>Hydrant Flow Test: fill in an NFPA 291 flow test report on your phone, sign it, and tap Save as PDF.</li>
 <li>Troubleshooting Guide, Library, NICET and Pipe Volume Calculator: see their topics.</li>
 <li>Local Dispatch Numbers is on the Home page: fire department dispatch numbers by city, searchable.</li></ul></div><div class="hp-card" style="--hc:#c2570c"><h3>Library &mdash; find a datasheet, recall or reference table</h3><div class="hp-who">Everyone</div><p>The Library (called "Product and technical library" at the top of the page) holds NFPA and manufacturer reference material in one place.</p>
         <ol>
@@ -192,7 +197,32 @@
           <li>My notes: type notes, save them and export them as a text file.</li>
         </ul>
         <p>Exam content follows NFPA 25 (2023). Visual references use current NFPA editions. Your progress and notes are saved on this device only, so use the same device each time. Reset progress clears them. The NICET Portal Guide covers login, CPD (continuing professional development) points, Work History and recertification.</p></div><div class="hp-card" style="--hc:#c2570c"><h3>Pipe Volume Calculator</h3><div class="hp-who">Everyone</div><p>Open Field Tools, then Pipe Volume Calculator. It gives the water volume in steel sprinkler pipe by size and schedule, the fill make-up needed, and expansion. Enter the pipe size, schedule and length, and read the result.</p>
-<p>Use it as a field aid. Confirm critical numbers against the system design and the governing NFPA edition.</p></div></div>
+<p>Use it as a field aid. Confirm critical numbers against the system design and the governing NFPA edition.</p></div><div class="hp-card hp-wide" style="--hc:#b3261e"><h3>Hydrant flow test &mdash; how to conduct one (NFPA 291)</h3><div class="hp-who">Technicians, office and managers</div>
+<p>A hydrant flow test measures what the public water supply can deliver, so a sprinkler system can be designed or checked against it. It uses two (2) hydrants: the residual (test) hydrant, R, where pressure is read, and the flow hydrant, F, where the water is discharged and measured. F sits downstream of R so the flowing water passes R. Follow NFPA 291 (National Fire Protection Association), Recommended Practice for Fire Flow Testing and Marking of Hydrants, in the edition your authority having jurisdiction (AHJ) uses.</p>
+<a class="hp-figlink" href="hydrant-flow-steps.svg" target="_blank" rel="noopener" aria-label="Open the hydrant flow test diagram full size"><img src="hydrant-flow-steps.svg" alt="Diagram of a hydrant flow test. The residual hydrant R, upstream, has a gauge cap that reads static and residual pressure. The flow hydrant F, downstream, discharges a stream with a pitot gauge held one half outlet diameter from the outlet. Eight numbered steps and the flow formulas are listed below the picture." width="1200" height="884" loading="lazy"></a>
+<p class="hp-cap">Tap the picture to open it full size, then pinch to zoom.</p>
+<p><b>Before you go</b></p>
+<ul><li>Get approval from the water purveyor before you open any public hydrant, and notify the AHJ where applicable.</li>
+<li>Bring a calibrated gauge cap (100 or 200 pounds per square inch, psi, with 1 psi marks), a pitot gauge, a ruler for the outlet diameter, hydrant wrenches, a flow-test sheet and traffic and safety gear. A stream straightener with a known coefficient gives the most accurate pitot reading.</li>
+<li>Ask the designer or AHJ which time of day to test. Demand on the system changes the result.</li>
+<li>Point the stream away from traffic, people and property. Plan for drainage and erosion.</li></ul>
+<p><b>Steps</b></p>
+<ol><li>Pick R upstream of F, and the flow outlets that will be used. Notify the purveyor and the AHJ.</li>
+<li>Put the gauge cap on a 2&frac12; in outlet of R and tighten the other caps. Open R fully and bleed air at the petcock until water flows, then close it.</li>
+<li>With no water flowing, record the static pressure.</li>
+<li>At F, remove an outlet cap. Measure the outlet inside diameter (D). Note the coefficient: 0.90 smooth and rounded, 0.80 square and sharp, 0.70 square and projecting into the barrel.</li>
+<li>Open F fully and wait until the stream is steady.</li>
+<li>Hold the pitot in the center of the stream, one half (&frac12;) D from the outlet, and read the pitot pressure.</li>
+<li>At the same moment, read the residual pressure at R. NFPA 291 calls for a drop of at least 10 percent from static. If the drop is smaller, flow more outlets or another hydrant and read again.</li>
+<li>Close F slowly so the line does not surge. Replace all caps. Record the readings.</li></ol>
+<p><b>Calculate</b></p>
+<ul><li>Flow per outlet in gallons per minute (gpm): Q = 29.83 &times; c &times; d&sup2; &times; &radic;p, where c is the outlet coefficient, d is the outlet inside diameter in inches and p is the pitot pressure in psi. Add the flow from every outlet that was open.</li>
+<li>Flow available at 20 psi residual: Q20 = Q &times; [(static &minus; 20) &divide; (static &minus; residual)]^0.54.</li>
+<li>Example: static 68 psi, residual 60 psi, one 2&frac12; in outlet at 0.90 with a pitot reading of 42 psi. Q is about 1,087 gpm. Q20 is about 2,860 gpm.</li></ul>
+<p><b>Record it in Quick Hub</b></p>
+<ul><li>Home, then Field Tools, then Hydrant Flow Test. Fill in the job, purveyor and AHJ details, both hydrants and the pitot reading for each outlet. The flow adds up for you.</li>
+<li>Sign on the screen, then tap Save as PDF to download the report. Print is there too. Your draft stays on this device until you start a new report.</li></ul>
+<p>Use it as a field aid. Confirm the method and the numbers against NFPA 291 and the project requirements.</p></div></div>
 <h2 class="hp-sec" data-sec>Tech cards</h2><div class="hp-grid"><div class="hp-card" style="--hc:#2b4a80"><h3>Tech Cards &mdash; what is inside</h3><div class="hp-who">Technicians</div><p>Home, then Tech Cards, holds your personal tools.</p>
 <ul><li>Personal Inventory: your vehicle stock.</li><li>Fleet Service: submit a vehicle service request.</li><li>Time-Off Requests: submit and follow PTO requests.</li><li>On-Call Rotation: the current sprinkler department schedule.</li></ul></div><div class="hp-card" style="--hc:#2b4a80"><h3>Personal Inventory &mdash; track your vehicle stock</h3><div class="hp-who">Technicians</div><p>The Personal Inventory card holds your vehicle's on-hand counts by category. Update the counts as you use or restock parts; items that fall below the recommended amount flag as low so you know what to reorder.</p></div><div class="hp-card" style="--hc:#2b4a80"><h3>Submit a Fleet Service Request</h3><div class="hp-who">Everyone</div><p>Report a vehicle that needs service from the Fleet Service card.</p>
         <ol>

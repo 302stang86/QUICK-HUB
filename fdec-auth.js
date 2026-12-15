@@ -49,6 +49,7 @@ const DEFAULT_PAGES = {
   help:            ["new","tech","manager","admin","temp","office","finance"],
   library:         ["new","tech","manager","admin","temp","office","finance"],
   pipevolume:      ["new","tech","manager","admin","temp","office","finance"],   // Pipe Volume Calculator (Field Tools)
+  hydrantflow:     ["tech","manager","admin","office"],   // Hydrant Flow Test report (Field Tools)
   bathroom:        ["new","tech","manager","admin","temp","office","finance"],   // SwitchBack TD (hub card)
   nicet:           ["new","tech","manager","admin","temp","office","finance"],
   itm:             ["tech","manager","admin","office"],
