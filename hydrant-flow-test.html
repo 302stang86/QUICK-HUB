@@ -117,12 +117,6 @@ section.blk h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;ma
     <div class="c3"><label for="testTime">Test time</label><input id="testTime" type="time" data-k></div>
     <div class="c6"><label for="siteName">Site / building name</label><input id="siteName" data-k></div>
     <div class="c6"><label for="siteAddr">Site address</label><input id="siteAddr" data-k></div>
-    <div class="c6"><label for="purpose">Purpose of test</label>
-      <select id="purpose" data-k>
-        <option value=""></option><option>Sprinkler system hydraulic design</option><option>Water supply verification</option>
-        <option>Authority having jurisdiction request</option><option>Periodic hydrant flow test</option><option>Other</option>
-      </select></div>
-    <div class="c6"><label for="purposeOther">Purpose details (where applicable)</label><input id="purposeOther" data-k></div>
   </div>
 </section>
 
@@ -153,12 +147,8 @@ section.blk h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;ma
   <div class="g">
     <div class="c3"><label for="rhId">Hydrant ID</label><input id="rhId" data-k></div>
     <div class="c9"><label for="rhLoc">Location</label><input id="rhLoc" data-k></div>
-    <div class="c3"><label for="rhMain">Main size (in)</label><input id="rhMain" type="number" step="any" min="0" data-k></div>
-    <div class="c3"><label for="rhElev">Elevation (ft)</label><input id="rhElev" type="number" step="any" data-k></div>
-    <div class="c3"><label for="rhStatic">Static pressure (psi)</label><input id="rhStatic" type="number" step="any" min="0" data-k></div>
-    <div class="c3"><label for="rhResid">Residual pressure (psi)</label><input id="rhResid" type="number" step="any" min="0" data-k></div>
-    <div class="c4"><label for="gaugeSerial">Gauge serial no.</label><input id="gaugeSerial" data-k></div>
-    <div class="c4"><label for="gaugeCal">Gauge calibration date</label><input id="gaugeCal" type="date" data-k></div>
+    <div class="c4"><label for="rhStatic">Static pressure (psi)</label><input id="rhStatic" type="number" step="any" min="0" data-k></div>
+    <div class="c4"><label for="rhResid">Residual pressure (psi)</label><input id="rhResid" type="number" step="any" min="0" data-k></div>
     <div class="c4"><label>Pressure drop</label><div class="calc" id="dropOut">—</div></div>
   </div>
 </section>
@@ -195,17 +185,16 @@ tr.off td:not(:first-child){opacity:.4}
   <div class="g">
     <div class="c3"><label for="fhId">Hydrant ID</label><input id="fhId" data-k></div>
     <div class="c9"><label for="fhLoc">Location</label><input id="fhLoc" data-k></div>
-    <div class="c3"><label for="fhMain">Main size (in)</label><input id="fhMain" type="number" step="any" min="0" data-k></div>
-    <div class="c3"><label for="fhElev">Elevation (ft)</label><input id="fhElev" type="number" step="any" data-k></div>
-    <div class="c3"><label for="fhDist">Distance from test hydrant (ft)</label><input id="fhDist" type="number" step="any" min="0" data-k></div>
-    <div class="c3"><label for="fhDur">Flow duration (min)</label><input id="fhDur" type="number" step="any" min="0" data-k></div>
+    <div class="c6"><label for="fhDist">Distance from test hydrant (ft)</label><input id="fhDist" type="number" step="any" min="0" data-k></div>
+    <div class="c6"><label for="fhDur">Flow duration (min)</label><input id="fhDur" type="number" step="any" min="0" data-k></div>
   </div>
   <table class="ot">
     <thead><tr><th>Outlet</th><th>Nominal size</th><th>Inside dia. (in)</th><th>Coefficient (c)</th><th>Pitot (psi)</th><th style="text-align:right">Flow (gpm)</th></tr></thead>
     <tbody id="outlets"></tbody>
-    <tfoot><tr><td colspan="5" style="text-align:right">Total flow</td><td class="q" id="totalOut">—</td></tr></tfoot>
+    <tfoot><tr><td colspan="5" style="text-align:right">Total flow</td><td class="q" id="totalOut">—</td></tr>
+    <tr><td colspan="5" style="text-align:right">Projected flow at 20 psi residual</td><td class="q" id="q20Out">—</td></tr></tfoot>
   </table>
-  <div class="formula">Flow per outlet: Q = 29.83 × c × d² × √p, where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi).</div>
+  <div class="formula">Flow per outlet: Q = 29.83 × c × d² × √p, where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi). Projected flow at 20 psi = Q × [(Static − 20) ÷ (Static − Residual)]^0.54, where Q is the total flow.</div>
 </section>
 
 <style>
@@ -300,6 +289,9 @@ function calc(){
     $('o'+i+'Q').textContent=out;
   }
   $('totalOut').textContent=any?fmt(total)+' gpm':'—';
+  let q20='—';
+  if(any&&isFinite(s)&&isFinite(r)&&s>20&&s>r&&total>0){q20=fmt(total*Math.pow((s-20)/(s-r),0.54))+' gpm'}
+  $('q20Out').textContent=q20;
 }
 
 /* Signature pad */
@@ -420,7 +412,6 @@ async function makePdf(){
   section('Project information');
   row([['Customer',val('customer'),6],['Job no.',val('jobNo'),3],['Test time',fTime(val('testTime')),3]]);
   row([['Site / building name',val('siteName'),6],['Site address',val('siteAddr'),6]]);
-  row([['Purpose of test',val('purpose'),6],['Purpose details',val('purposeOther'),6]]);
 
   section('Water purveyor and authority having jurisdiction (AHJ)');
   sub('Water purveyor');
@@ -433,12 +424,11 @@ async function makePdf(){
   section('Test (residual) hydrant');
   row([['Hydrant ID',val('rhId'),3],['Location',val('rhLoc'),9]]);
   const drop=$('dropOut').textContent;
-  row([['Main size (in)',val('rhMain'),3],['Elevation (ft)',val('rhElev'),3],['Static pressure (psi)',val('rhStatic'),3],['Residual pressure (psi)',val('rhResid'),3]]);
-  row([['Gauge serial no.',val('gaugeSerial'),4],['Gauge calibration date',fDate(val('gaugeCal')),4],['Pressure drop',drop==='—'?'':drop,4]]);
+  row([['Static pressure (psi)',val('rhStatic'),4],['Residual pressure (psi)',val('rhResid'),4],['Pressure drop',drop==='—'?'':drop,4]]);
 
   section('Flow hydrant');
   row([['Hydrant ID',val('fhId'),3],['Location',val('fhLoc'),9]]);
-  row([['Main size (in)',val('fhMain'),3],['Elevation (ft)',val('fhElev'),3],['Dist. from test hydrant (ft)',val('fhDist'),3],['Flow duration (min)',val('fhDur'),3]]);
+  row([['Dist. from test hydrant (ft)',val('fhDist'),6],['Flow duration (min)',val('fhDur'),6]]);
 
   /* outlet table */
   const cols=[[ 'Outlet',60],['Nominal size',110],['Inside dia. (in)',90],['Coefficient (c)',100],['Pitot (psi)',80],['Flow (gpm)',100]];
@@ -461,9 +451,14 @@ async function makePdf(){
   const tot=$('totalOut').textContent;
   font('bold',10);doc.text('Total flow',M+cols[0][1]+cols[1][1]+cols[2][1]+cols[3][1]+cols[4][1]-6,y+15,{align:'right'});
   doc.text(tot==='—'?'':tot,W-M-6,y+15,{align:'right'});
+  y+=20;
+  const q20=$('q20Out').textContent;
+  need(24);
+  font('bold',10);doc.text('Projected flow at 20 psi residual',M+cols[0][1]+cols[1][1]+cols[2][1]+cols[3][1]+cols[4][1]-6,y+15,{align:'right'});
+  doc.text(q20==='—'?'':q20,W-M-6,y+15,{align:'right'});
   y+=24;
   font('normal',7.5,GRAY);
-  const fl=doc.splitTextToSize('Flow per outlet: Q = 29.83 x c x d^2 x sqrt(p), where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi).',CW);
+  const fl=doc.splitTextToSize('Flow per outlet: Q = 29.83 x c x d^2 x sqrt(p), where Q is gallons per minute (gpm), c is the outlet discharge coefficient, d is the actual inside diameter in inches, and p is the pitot pressure in pounds per square inch (psi). Projected flow at 20 psi = Q x ((Static - 20) / (Static - Residual))^0.54.',CW);
   need(fl.length*10+4);doc.text(fl,M,y+8);y+=fl.length*10+6;
 
   /* certification */
