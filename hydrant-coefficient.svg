@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title>How to identify the hydrant outlet coefficient</title>
+<desc>Three cross-section drawings of a hydrant outlet where it meets the barrel. A smooth and rounded outlet has a coefficient of 0.90. A square and sharp outlet has 0.80. A square outlet that projects into the barrel has 0.70. Below are four steps to check which one you have.</desc>
+<defs>
+<pattern id="metal" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#b9c1cc"/><line x1="0" y1="0" x2="0" y2="9" stroke="#8d98a6" stroke-width="2.2"/></pattern>
+<linearGradient id="wat" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe9fb"/><stop offset="1" stop-color="#e6f3fd"/></linearGradient>
+<marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f6fb8"/></marker>
+<marker id="ad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#14284b"/></marker>
+<filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-opacity=".18"/></filter>
+</defs>
+<rect width="1200" height="690" rx="16" fill="#fff"/>
+<path d="M0 16a16 16 0 0 1 16-16h1168a16 16 0 0 1 16 16v54H0z" fill="#14284b"/>
+<text x="30" y="34" font-size="25" font-weight="700" fill="#fff">How to identify the hydrant outlet coefficient (c)</text>
+<text x="30" y="57" font-size="15" fill="#b9c7e0">Cross-section of the outlet where it meets the barrel. The shape of the inside edge sets the coefficient used in the flow formula.</text>
+<rect x="1030" y="18" width="140" height="34" rx="17" fill="#c1121c"/><text x="1100" y="41" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">NFPA 291</text>
+<g filter="url(#sh)"><rect x="30" y="86" width="360" height="350" rx="12" fill="#f6f8fb" stroke="#d6dce4"/></g>
+<text x="210.0" y="132" font-size="40" font-weight="700" fill="#c1121c" text-anchor="middle">0.90</text>
+<text x="210.0" y="158" font-size="16.5" font-weight="700" fill="#14284b" text-anchor="middle">Smooth and rounded</text>
+<rect x="46" y="182" width="94" height="192" fill="url(#wat)"/>
+<text x="92" y="366" font-size="12" font-weight="700" fill="#2d6aa3" text-anchor="middle">Inside barrel</text>
+<rect x="140" y="182" width="40" height="192" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="140" y="226" width="220" height="116" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<path d="M140 228 A22 22 0 0 0 162 250 L360 250 V318 L162 318 A22 22 0 0 0 140 340 Z" fill="#e6f3fd" stroke="#6b7684" stroke-width="1.4"/>
+<path d="M170 250.4 L360 250.4 V317.6 L170 317.6 Z" fill="#7cc7ff" opacity=".45"/>
+<path d="M58 232 C115 232 135 253.4 180 253.4 L348 253.4" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M58 258 C115 258 135 268.7 180 268.7 L348 268.7" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M58 284 C115 284 135 284.0 180 284.0 L348 284.0" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M58 310 C115 310 135 299.3 180 299.3 L348 299.3" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M58 336 C115 336 135 314.6 180 314.6 L348 314.6" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M330 250 V318" stroke="#14284b" stroke-width="1.6" marker-start="url(#ad)" marker-end="url(#ad)" stroke-dasharray="0"/>
+<text x="270" y="218" font-size="12.5" font-weight="700" fill="#14284b" text-anchor="middle">Outlet</text>
+<text x="356" y="362" font-size="12" fill="#44505f" text-anchor="end">Stream: 90% of the bore</text>
+<circle cx="150.8" cy="228" r="5" fill="#c1121c" stroke="#fff" stroke-width="1.5"/>
+<text x="210.0" y="402" font-size="13.5" fill="#33404f" text-anchor="middle">Inside edge curves smoothly into the barrel,</text>
+<text x="210.0" y="419" font-size="13.5" fill="#33404f" text-anchor="middle">like a bell mouth. No sharp corner.</text>
+<g filter="url(#sh)"><rect x="420" y="86" width="360" height="350" rx="12" fill="#f6f8fb" stroke="#d6dce4"/></g>
+<text x="600.0" y="132" font-size="40" font-weight="700" fill="#c1121c" text-anchor="middle">0.80</text>
+<text x="600.0" y="158" font-size="16.5" font-weight="700" fill="#14284b" text-anchor="middle">Square and sharp</text>
+<rect x="436" y="182" width="94" height="192" fill="url(#wat)"/>
+<text x="482" y="366" font-size="12" font-weight="700" fill="#2d6aa3" text-anchor="middle">Inside barrel</text>
+<rect x="530" y="182" width="40" height="192" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="530" y="226" width="220" height="116" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="531" y="250" width="219" height="68" fill="#e6f3fd"/>
+<path d="M530 250 H750 M530 318 H750" stroke="#6b7684" stroke-width="1.4"/>
+<path d="M560 253.8 L750 253.8 V314.2 L560 314.2 Z" fill="#7cc7ff" opacity=".45"/>
+<path d="M448 232 C532 232 542 256.8 585 256.8 L738 256.8" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M448 258 C532 258 542 270.4 585 270.4 L738 270.4" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M448 284 C532 284 542 284.0 585 284.0 L738 284.0" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M448 310 C532 310 542 297.6 585 297.6 L738 297.6" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M448 336 C532 336 542 311.2 585 311.2 L738 311.2" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M720 250 V318" stroke="#14284b" stroke-width="1.6" marker-start="url(#ad)" marker-end="url(#ad)" stroke-dasharray="0"/>
+<text x="660" y="218" font-size="12.5" font-weight="700" fill="#14284b" text-anchor="middle">Outlet</text>
+<text x="746" y="362" font-size="12" fill="#44505f" text-anchor="end">Stream: 80% of the bore</text>
+<circle cx="530" cy="250" r="5" fill="#c1121c" stroke="#fff" stroke-width="1.5"/>
+<text x="600.0" y="402" font-size="13.5" fill="#33404f" text-anchor="middle">Bore meets the barrel wall at a sharp corner,</text>
+<text x="600.0" y="419" font-size="13.5" fill="#33404f" text-anchor="middle">flush with the wall. Flat edge, no lip.</text>
+<g filter="url(#sh)"><rect x="810" y="86" width="360" height="350" rx="12" fill="#f6f8fb" stroke="#d6dce4"/></g>
+<text x="990.0" y="132" font-size="40" font-weight="700" fill="#c1121c" text-anchor="middle">0.70</text>
+<text x="990.0" y="158" font-size="16.5" font-weight="700" fill="#14284b" text-anchor="middle">Square and projecting into the barrel</text>
+<rect x="826" y="182" width="144" height="192" fill="url(#wat)"/>
+<text x="872" y="366" font-size="12" font-weight="700" fill="#2d6aa3" text-anchor="middle">Inside barrel</text>
+<rect x="920" y="182" width="40" height="192" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="920" y="226" width="220" height="116" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="870" y="226" width="52" height="24" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="870" y="318" width="52" height="24" fill="url(#metal)" stroke="#6b7684" stroke-width="1.4"/>
+<rect x="871" y="250" width="269" height="68" fill="#e6f3fd"/>
+<path d="M870 250 H1140 M870 318 H1140" stroke="#6b7684" stroke-width="1.4"/>
+<path d="M950 257.2 L1140 257.2 V310.8 L950 310.8 Z" fill="#7cc7ff" opacity=".45"/>
+<path d="M838 232 C928 232 940 260.2 985 260.2 L1128 260.2" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M838 258 C928 258 940 272.1 985 272.1 L1128 272.1" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M838 284 C928 284 940 284.0 985 284.0 L1128 284.0" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M838 310 C928 310 940 295.9 985 295.9 L1128 295.9" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M838 336 C928 336 940 307.8 985 307.8 L1128 307.8" fill="none" stroke="#1f6fb8" stroke-width="2.6" marker-end="url(#ar)"/>
+<path d="M1110 250 V318" stroke="#14284b" stroke-width="1.6" marker-start="url(#ad)" marker-end="url(#ad)" stroke-dasharray="0"/>
+<text x="1050" y="218" font-size="12.5" font-weight="700" fill="#14284b" text-anchor="middle">Outlet</text>
+<text x="1136" y="362" font-size="12" fill="#44505f" text-anchor="end">Stream: 70% of the bore</text>
+<circle cx="870" cy="250" r="5" fill="#c1121c" stroke="#fff" stroke-width="1.5"/>
+<text x="990.0" y="402" font-size="13.5" fill="#33404f" text-anchor="middle">The outlet tube sticks into the barrel past the</text>
+<text x="990.0" y="419" font-size="13.5" fill="#33404f" text-anchor="middle">wall. A flashlight shows the end of the tube.</text>
+<text x="30" y="468" font-size="17" font-weight="700" fill="#14284b">How to check at the hydrant</text>
+<rect x="30" y="482" width="270" height="104" rx="10" fill="#fff" stroke="#d6dce4"/>
+<circle cx="54" cy="508" r="13" fill="#14284b"/><text x="54" y="514" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<text x="76" y="514" font-size="15.5" font-weight="700" fill="#14284b">Remove the outlet cap</text>
+<text x="46" y="540" font-size="13.5" fill="#33404f">Do this with the hydrant shut and no</text>
+<text x="46" y="557" font-size="13.5" fill="#33404f">water flowing.</text>
+<rect x="318" y="482" width="270" height="104" rx="10" fill="#fff" stroke="#d6dce4"/>
+<circle cx="342" cy="508" r="13" fill="#14284b"/><text x="342" y="514" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<text x="364" y="514" font-size="15.5" font-weight="700" fill="#14284b">Look inside</text>
+<text x="334" y="540" font-size="13.5" fill="#33404f">Shine a flashlight into the outlet</text>
+<text x="334" y="557" font-size="13.5" fill="#33404f">toward the barrel. Look at the inside</text>
+<text x="334" y="574" font-size="13.5" fill="#33404f">edge (red dot).</text>
+<rect x="606" y="482" width="270" height="104" rx="10" fill="#fff" stroke="#d6dce4"/>
+<circle cx="630" cy="508" r="13" fill="#14284b"/><text x="630" y="514" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<text x="652" y="514" font-size="15.5" font-weight="700" fill="#14284b">Match the shape</text>
+<text x="622" y="540" font-size="13.5" fill="#33404f">Compare what you see with the three</text>
+<text x="622" y="557" font-size="13.5" fill="#33404f">drawings above.</text>
+<rect x="894" y="482" width="270" height="104" rx="10" fill="#fff" stroke="#d6dce4"/>
+<circle cx="918" cy="508" r="13" fill="#14284b"/><text x="918" y="514" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<text x="940" y="514" font-size="15.5" font-weight="700" fill="#14284b">Record it</text>
+<text x="910" y="540" font-size="13.5" fill="#33404f">Pick the coefficient on the flow test</text>
+<text x="910" y="557" font-size="13.5" fill="#33404f">report, one (1) value for each outlet.</text>
+<rect x="30" y="602" width="1140" height="70" rx="10" fill="#f1f4f8" stroke="#d6dce4"/>
+<text x="50" y="628" font-size="14.5" font-weight="700" fill="#14284b">Good to know</text>
+<text x="170" y="628" font-size="14" fill="#1c1f24">Using a stream straightener or diffuser? Use the coefficient from its maker, not the outlet shape.</text>
+<text x="170" y="650" font-size="14" fill="#1c1f24">The value matters: at the same pitot reading, 0.70 gives about 22 percent less flow than 0.90. If you cannot tell, ask the designer first.</text>
+</svg>

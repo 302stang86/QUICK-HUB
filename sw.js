@@ -13,7 +13,7 @@
      - Everything else (Firestore API, etc.): straight to network — Firestore's
        own offline mode handles those when there is no signal.
 */
-const CACHE = 'fdec-quickhub-v177-hydrant-flow';
+const CACHE = 'fdec-quickhub-v178-hydrant-coef';
 
 const CORE = [
   "troubleshooting-data.js",
@@ -61,6 +61,7 @@ const CORE = [
   'pipe-volume.html',
   'hydrant-flow-test.html',
   'hydrant-flow-steps.svg',
+  'hydrant-coefficient.svg',
   'fdec-cards.js',
   'fdec-cards.css',
   'fdec-group.js',
