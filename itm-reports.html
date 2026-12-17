@@ -2843,7 +2843,7 @@ function reportPickerModal(){
     <div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 4px">${rows}</div>
     <label class="rp-row rp-summary" id="rpSummaryRow" style="margin-top:8px;${summaryOk?'':'opacity:.5'}">
       <input type="checkbox" id="rpSummary" ${summaryOk?'checked':'disabled'}>
-      <span class="rp-name">Include Critical and Impaired Deficiencies Summary${hasSummary?'':' (no deficiencies entered)'}</span>
+      <span class="rp-name">Include Non-Critical, Critical and Impaired Deficiencies Summary${hasSummary?'':' (no deficiencies entered)'}</span>
     </label>
     <div class="rp-actions">
       <button id="rpAll" class="rp-link">${free?'Select all':'Select all inspection reports'}</button>
@@ -3984,8 +3984,8 @@ function collectSummary(){
           const comment=String(r.c||'').trim();
           if(!comment && !type) return;
           // Exclude informational lines: 'Comment' and 'Recommendation' are not deficiencies.
-          // Also exclude 'Non-Critical' deficiencies from the summary page.
-          if(type==='Comment' || type==='Recommendation' || type==='Non-Critical') return;
+          // Non-Critical deficiencies ARE included on the summary, alongside Critical and Impaired.
+          if(type==='Comment' || type==='Recommendation') return;
           // Build the "N - item text" label from the selected dropdown number.
           let itemLabel=sec.name;
           if(r.n!=null && r.n!=='' && r.n!=='__custom'){
@@ -4013,7 +4013,7 @@ function collectSummary(){
         if(store[base+'_no']===true){
           const why=String(store[base+'_why']||'').trim();
           const type=String(store[base+'_deftype']||'').trim();
-          if(type==='Comment' || type==='Recommendation' || type==='Non-Critical') return;
+          if(type==='Comment' || type==='Recommendation') return;
           if(why || type){
             entries.push({section:'Item '+it.n, item:(it.n+' - '+it.text), comment:why||it.text, type});
           }
@@ -4033,7 +4033,7 @@ function buildSummaryPaper(){
     <img class="co-logo" src="${LOGO_DATA}" alt="Fire Defense Equipment Company Inc.">
     <div class="addr">${esc(COMPANY.addr)}</div>
     <div class="contact">${esc(COMPANY.contact)}</div>
-    <div class="rtitle">Critical and Impaired Deficiencies Summary</div>`;
+    <div class="rtitle">Non-Critical, Critical and Impaired Deficiencies Summary</div>`;
   paper.appendChild(head);
 
   // shared job/date header line
