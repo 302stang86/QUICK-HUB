@@ -745,7 +745,7 @@ body{display:flex !important; flex-direction:column; min-height:0; overflow:hidd
         <button class="small noprint apply-mp" type="button" onclick="applyManpower()">Apply to Labor &amp; Transportation</button>
       </div>
       <div style="margin-top:6px">
-        <span class="hint">Trips = technicians × (hours each ÷ 8, rounded up) — one truck per technician per day. Sprinkler tasks book the SP truck, fire alarm tasks the AL truck; admin hours generate no trips. Hours over 8 each are split automatically: the first 8 hrs per tech bill as straight time and the rest as overtime (no extra truck charges). Editing manpower updates the transportation quantities automatically; you can still adjust them by hand afterward.</span>
+        <span class="hint">Trips = one truck trip per technician per task. Hours over 8 on a day are overtime, not a second trip, so a 16-hour day is still one trip. Sprinkler tasks book the SP truck, fire alarm tasks the AL truck; admin hours generate no trips. Hours over 8 each are split automatically: the first 8 hrs per tech bill as straight time and the rest as overtime (no extra truck charges). Editing manpower updates the transportation quantities automatically; you can still adjust them by hand afterward.</span>
       </div>
     </div>
   </details>
@@ -986,14 +986,17 @@ const RATE_DEFAULTS = {
   ST: {1:150.00, 2:135.00, 3:120.00},
   OT: {1:195.00, 2:175.00, 3:155.00},
   DT: {1:245.00, 2:220.00, 3:195.00},
-  AD: {1:135.00, 2:135.00, 3:135.00}
+  /* Admin bills at the same level rate as the technicians' straight time. */
+  AD: {1:150.00, 2:135.00, 3:120.00}
 };
-/* Fire Alarm technician rates — independently editable; same starting values. */
+/* Fire Alarm technician rates — independently editable. Rebased so Level 2
+   straight time = $144.00, with the other levels/classes scaled from that
+   base and rounded to whole dollars. */
 const RATE_DEFAULTS_FA = {
-  ST: {1:150.00, 2:135.00, 3:120.00},
-  OT: {1:195.00, 2:175.00, 3:155.00},
-  DT: {1:245.00, 2:220.00, 3:195.00},
-  AD: {1:135.00, 2:135.00, 3:135.00}
+  ST: {1:160.00, 2:144.00, 3:128.00},
+  OT: {1:208.00, 2:187.00, 3:165.00},
+  DT: {1:261.00, 2:235.00, 3:208.00},
+  AD: {1:160.00, 2:144.00, 3:128.00}
 };
 const RATE_TABLES = { sp: RATE_DEFAULTS, fa: RATE_DEFAULTS_FA };
 const CLASS_NAMES = { ST:'Straight time', OT:'Overtime', DT:'Double time', AD:'Admin' };
@@ -3184,7 +3187,9 @@ function rowTrips(tr){
   const hrs = num(tr.querySelector('.mp-hrs'));
   const techs = num(tr.querySelector('.mp-tech'));
   if (!hrs || !techs) return 0;
-  return techs * Math.ceil(hrs / 8);
+  /* One truck trip per technician per task row. Hours over 8 are overtime on
+     the same day, not a second trip, so a 16-hour day is still one trip. */
+  return techs;
 }
 function mpTrips(){
   const trips = { SP:0, FA:0 };
@@ -3222,7 +3227,13 @@ function applyManpower(){
   });
   $('spST').value = mp.SP.ST || ''; $('spOT').value = mp.SP.OT || '';
   $('spDT').value = mp.SP.DT || '';
-  $('spAD').value = (mp.SP.AD + mp.FA.AD) || '';  /* admin hours book to the sprinkler admin line */
+  /* Admin hours book to the sprinkler admin line. Only overwrite the admin
+     field when the manpower rows actually carry admin hours; otherwise leave
+     any manually entered admin value in place so changing manpower does not
+     wipe it. The associated Shop (Sprinkler) lines are never written here, so
+     they likewise remain untouched when manpower is edited, added to, or updated. */
+  const mpAdmin = mp.SP.AD + mp.FA.AD;
+  if (mpAdmin > 0) $('spAD').value = mpAdmin;
   $('faST').value = mp.FA.ST || ''; $('faOT').value = mp.FA.OT || '';
   $('faDT').value = mp.FA.DT || '';
   syncTrucksFromMp();
