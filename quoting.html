@@ -4403,6 +4403,7 @@ function renderIncExc(){
   state.incexc.forEach((item, i) => {
     const li = document.createElement("li");
     li.className = "item" + (item.mode === "off" ? " omitted" : "");
+    li.dataset.index = i;
 
     const seg = document.createElement("div");
     seg.className = "seg";
@@ -4480,6 +4481,254 @@ document.querySelectorAll("[data-add]").forEach(btn => {
 document.querySelectorAll("[data-filter]").forEach(inp => {
   inp.addEventListener("input", () => render(inp.dataset.filter));
 });
+
+/* ================= SHARED VERBIAGE MASTER LIST (save / edit / delete) =================
+   New custom lines can be saved to a company-wide master list stored in Firebase
+   (through the suite shell). Saved lines then appear for everyone, on every device.
+   Editing an existing field never changes the master — only an explicit "Save to
+   master" on a custom line, or an explicit verified delete, touches it.
+   Sections covered: scope, notes, incexc (inclusions/exclusions), quals, resp,
+   billing, closing. */
+(function(){
+  var SECTIONS = ["scope","notes","incexc","quals","resp","billing","closing"];
+  var norm = function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+  /* Normalized text of every built-in LIBRARY line, per section. */
+  var BUILTIN = {};
+  SECTIONS.forEach(function(key){
+    var set = Object.create(null);
+    (LIBRARY[key] || []).forEach(function(entry){
+      var text = (typeof entry === "string") ? entry : (entry && entry.text);
+      if (text) set[norm(text)] = true;
+    });
+    BUILTIN[key] = set;
+  });
+  /* Live master mirror for this page: { key: {items:[{id,text,subs|mode}], hidden:[norm]} }. */
+  var MASTER = {};
+  SECTIONS.forEach(function(k){ MASTER[k] = { items: [], hidden: [] }; });
+  var masterReady = false;
+  var pending = {};   /* reqId -> callback */
+
+  function talk(msg){ if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); }
+  function toast(text, bad){
+    try{ var t=document.createElement("div"); t.textContent=text;
+      t.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:"+(bad?"#9d0e16":"#1B2A4A")+";color:#fff;padding:10px 16px;border-radius:8px;font:600 13px/1.3 -apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:86vw;text-align:center";
+      document.body.appendChild(t); setTimeout(function(){ t.style.transition="opacity .4s"; t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); }, 2600);
+    }catch(_){}
+  }
+
+  /* Pull this page's sections out of the master document the shell broadcasts. */
+  function ingest(sections){
+    sections = sections || {};
+    SECTIONS.forEach(function(key){
+      var sk = SUITE_PAGE_ID + ":" + key;
+      var items = Array.isArray(sections[sk]) ? sections[sk] : [];
+      var hidden = Array.isArray(sections[sk + ":hidden"]) ? sections[sk + ":hidden"] : [];
+      MASTER[key] = { items: items.slice(), hidden: hidden.slice() };
+    });
+    masterReady = true;
+  }
+
+  /* Merge saved master items into the live state for a section, and drop any
+     line whose text was hidden (tombstoned) in the master. Keeps checked state
+     and existing edits; appends saved items not already present. */
+  function applyMasterToState(key){
+    var m = MASTER[key]; if (!m) return;
+    var seen = {};
+    (state[key] || []).forEach(function(it){ seen[norm(it.text)] = true; });
+    m.items.forEach(function(it){
+      if (seen[norm(it.text)]) return;
+      if (key === "incexc"){ state.incexc.push({ text: it.text, mode: (it.mode||"inc") }); }
+      else { state[key].push({ text: it.text, checked:false, subs: (it.subs||[]).map(function(s){ return { text:s, checked:false }; }) }); }
+      seen[norm(it.text)] = true;
+    });
+    /* Remove hidden built-ins / items the user deleted from the master, but never
+       remove a line the user has checked or typed into in this session. */
+    if (m.hidden && m.hidden.length){
+      var hide = {}; m.hidden.forEach(function(n){ hide[n] = true; });
+      state[key] = (state[key] || []).filter(function(it){
+        if (!hide[norm(it.text)]) return true;
+        if (it.checked) return true;                 /* keep anything in use */
+        if (key === "incexc" && it.mode && it.mode !== "inc") return true;
+        return false;
+      });
+    }
+  }
+  function applyMasterAll(){
+    SECTIONS.forEach(function(key){
+      applyMasterToState(key);
+      if (key === "incexc" && typeof renderIncExc === "function") renderIncExc();
+      else if (typeof render === "function") render(key);
+    });
+  }
+
+  /* Is this line eligible to be saved to the master? Only custom lines with text
+     that is neither a built-in nor already saved. */
+  function isSaveable(key, text){
+    var n = norm(text);
+    if (!n) return false;
+    if (BUILTIN[key] && BUILTIN[key][n]) return false;
+    if (MASTER[key] && MASTER[key].items.some(function(it){ return norm(it.text) === n; })) return false;
+    return true;
+  }
+
+  /* Send an add/delete/hide op; refresh on the ack. */
+  function sendOp(key, op, done){
+    var reqId = "vb" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    op.page = SUITE_PAGE_ID; op.key = key;
+    pending[reqId] = done || null;
+    talk({ fdec:true, type:"save-verbiage-master", op: op, reqId: reqId, from: "view-" + SUITE_PAGE_ID });
+  }
+
+  /* --- Save a custom line to the master --- */
+  function saveLine(key, item){
+    var text = (item && item.text || "").trim();
+    if (!isSaveable(key, text)){ toast("Nothing new to save for this line.", true); return; }
+    var add = { text: text };
+    if (key === "incexc") add.mode = item.mode || "inc";
+    else add.subs = (item.subs || []).map(function(s){ return (s && s.text || "").trim(); }).filter(Boolean);
+    toast("Saving to the master list\u2026");
+    sendOp(key, { adds: [add] }, function(res){
+      if (res && res.ok) toast("Saved to the master list \u2014 available for everyone.");
+      else toast((res && res.error) || "Could not save to the master list.", true);
+    });
+  }
+
+  /* --- Edit-master panel: list built-ins + saved items, allow verified delete --- */
+  function openEditPanel(key){
+    var existing = document.getElementById("vbm-ov"); if (existing) existing.remove();
+    var ov = document.createElement("div"); ov.id = "vbm-ov";
+    ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;max-width:720px;width:100%;max-height:82vh;overflow:auto;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:18px 18px 22px";
+    var titleMap = { scope:"Scope of Work", notes:"Notes", incexc:"Inclusions / Exclusions", quals:"Qualifications", resp:"Responsibilities", billing:"Billing & Payment Terms", closing:"Closing" };
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">'
+      + '<h3 style="margin:0;font:700 16px/1.2 -apple-system,Segoe UI,Arial,sans-serif;color:#1B2A4A">Edit master list \u2014 ' + (titleMap[key]||key) + '</h3>'
+      + '<button type="button" id="vbm-x" style="border:none;background:#eef1f6;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer">\u00d7</button></div>'
+      + '<p style="margin:0 0 12px;font:13px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#555">Delete removes an item from the master list for everyone. Existing fields can be edited on a quote without changing the master; only deletions here are permanent. You will be asked to confirm each delete.</p>'
+      + '<div id="vbm-list"></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    var close = function(){ ov.remove(); };
+    box.querySelector("#vbm-x").addEventListener("click", close);
+    ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+
+    var listWrap = box.querySelector("#vbm-list");
+    function paint(){
+      /* Build the full master-eligible set: built-in LIBRARY lines (minus hidden)
+         plus saved items. */
+      var hide = {}; (MASTER[key].hidden||[]).forEach(function(n){ hide[n] = true; });
+      var rows = [];
+      (LIBRARY[key] || []).forEach(function(entry){
+        var text = (typeof entry === "string") ? entry : (entry && entry.text);
+        if (!text) return;
+        rows.push({ text: text, source: "built-in", hidden: !!hide[norm(text)] });
+      });
+      (MASTER[key].items || []).forEach(function(it){ rows.push({ text: it.text, source: "saved", id: it.id }); });
+      if (!rows.length){ listWrap.innerHTML = '<p style="color:#888;font:13px -apple-system,Segoe UI,Arial,sans-serif">No items.</p>'; return; }
+      listWrap.innerHTML = "";
+      rows.forEach(function(r){
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #eef1f6" + (r.hidden ? ";opacity:.45" : "");
+        var txt = document.createElement("div");
+        txt.style.cssText = "flex:1;font:13px/1.4 -apple-system,Segoe UI,Arial,sans-serif;color:#222";
+        txt.textContent = r.text + (r.hidden ? "  (deleted)" : "");
+        var tag = document.createElement("span");
+        tag.style.cssText = "flex:none;font:600 11px -apple-system,Segoe UI,Arial,sans-serif;color:" + (r.source==="saved"?"#0d5b64":"#8a6d3b") + ";background:" + (r.source==="saved"?"#d6f0f3":"#fcf3e3") + ";border-radius:5px;padding:2px 7px;align-self:center";
+        tag.textContent = r.source === "saved" ? "saved" : "built-in";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.style.cssText = "flex:none;border:1px solid #e3b3b6;background:#fdecee;color:#9d0e16;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;align-self:center";
+        del.textContent = r.hidden ? "Restore" : "Delete";
+        del.addEventListener("click", function(){
+          if (r.hidden){
+            sendOp(key, { unhides: [r.text] }, function(res){ if (res && res.ok) toast("Restored."); else toast((res&&res.error)||"Could not restore.", true); });
+            return;
+          }
+          if (!confirm('Permanently remove this item from the master list for everyone?\n\n"' + r.text + '"')) return;
+          var op = (r.source === "saved") ? { deletes: [r.id] } : { hides: [r.text] };
+          sendOp(key, op, function(res){ if (res && res.ok) toast("Removed from the master list."); else toast((res&&res.error)||"Could not remove the item.", true); });
+        });
+        row.append(txt, tag, del);
+        listWrap.appendChild(row);
+      });
+    }
+    paint();
+    /* Repaint when the master updates after a delete/restore. */
+    box.__repaint = paint;
+    ov.__key = key;
+  }
+
+  /* Add an "Edit master list" button into each section header (next to +Add). */
+  function addHeaderButtons(){
+    SECTIONS.forEach(function(key){
+      var addBtn = document.querySelector('[data-add="' + key + '"]');
+      if (!addBtn || addBtn.parentNode.querySelector('[data-editmaster="' + key + '"]')) return;
+      var b = document.createElement("button");
+      b.className = "small noprint";
+      b.type = "button";
+      b.setAttribute("data-editmaster", key);
+      b.textContent = "Edit master list";
+      b.style.marginLeft = "4px";
+      b.addEventListener("click", function(){ openEditPanel(key); });
+      addBtn.parentNode.insertBefore(b, addBtn.nextSibling);
+    });
+  }
+
+  /* After each render, add a "Save to master" button to any saveable custom line. */
+  function decorateSaveButtons(){
+    SECTIONS.forEach(function(key){
+      var ul = document.getElementById("list-" + key);
+      if (!ul) return;
+      var items = state[key] || [];
+      var lis = ul.querySelectorAll(":scope > li.item");
+      lis.forEach(function(li){
+        var idx = parseInt(li.dataset.index, 10);
+        var item = isNaN(idx) ? null : items[idx]; if (!item) return;
+        var already = li.querySelector('[data-savemaster]');
+        if (!isSaveable(key, item.text)){ if (already) already.remove(); return; }
+        if (already) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("data-savemaster", "1");
+        b.className = "noprint";
+        b.title = "Save this new line to the shared master list for future use";
+        b.textContent = "\u2605 Save to master";
+        b.style.cssText = "flex:none;align-self:center;border:1px solid #8fd2d9;background:#d6f0f3;color:#0d5b64;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;margin-left:4px";
+        b.addEventListener("click", function(){ saveLine(key, item); b.textContent="\u2713 Saved"; b.disabled=true; b.style.opacity=".6"; });
+        li.appendChild(b);
+      });
+    });
+  }
+
+  /* Wrap render/renderIncExc so the save buttons reappear after every repaint. */
+  var _render = (typeof render === "function") ? render : null;
+  if (_render){ window.render = function(k){ _render(k); try{ decorateSaveButtons(); }catch(_){} }; }
+  var _renderIE = (typeof renderIncExc === "function") ? renderIncExc : null;
+  if (_renderIE){ window.renderIncExc = function(){ _renderIE(); try{ decorateSaveButtons(); }catch(_){} }; }
+
+  /* Listen for the master broadcast from the shell. */
+  window.addEventListener("message", function(e){
+    var d = e.data; if (!d || d.fdec !== true) return;
+    if (d.type === "verbiage-master"){
+      ingest(d.data);
+      try{ applyMasterAll(); }catch(_){}
+      try{ decorateSaveButtons(); }catch(_){}
+      var ov = document.getElementById("vbm-ov");
+      if (ov && ov.__key){ var box = ov.firstChild; if (box && box.__repaint) box.__repaint(); }
+      return;
+    }
+    if (d.type === "verbiage-master-saved"){
+      var cb = pending[d.reqId]; if (cb){ delete pending[d.reqId]; cb(d); }
+      return;
+    }
+  });
+
+  /* Request the master once the page is ready. */
+  function boot(){ addHeaderButtons(); decorateSaveButtons(); talk({ fdec:true, type:"request-verbiage-master" }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+/* =============== END SHARED VERBIAGE MASTER LIST =============== */
+
 
 /* ---------------- draft restore (hydrate from embedded saved state) ---------------- */
 document.getElementById("metaLine").textContent = "V" + APP_META.version + " \u00b7 " + APP_META.author;
@@ -5978,6 +6227,7 @@ function renderIncExc(){
   state.incexc.forEach((item, i) => {
     const li = document.createElement("li");
     li.className = "item" + (item.mode === "off" ? " omitted" : "");
+    li.dataset.index = i;
 
     const seg = document.createElement("div");
     seg.className = "seg";
@@ -6055,6 +6305,254 @@ document.querySelectorAll("[data-add]").forEach(btn => {
 document.querySelectorAll("[data-filter]").forEach(inp => {
   inp.addEventListener("input", () => render(inp.dataset.filter));
 });
+
+/* ================= SHARED VERBIAGE MASTER LIST (save / edit / delete) =================
+   New custom lines can be saved to a company-wide master list stored in Firebase
+   (through the suite shell). Saved lines then appear for everyone, on every device.
+   Editing an existing field never changes the master — only an explicit "Save to
+   master" on a custom line, or an explicit verified delete, touches it.
+   Sections covered: scope, notes, incexc (inclusions/exclusions), quals, resp,
+   billing, closing. */
+(function(){
+  var SECTIONS = ["scope","notes","incexc","quals","resp","billing","closing"];
+  var norm = function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+  /* Normalized text of every built-in LIBRARY line, per section. */
+  var BUILTIN = {};
+  SECTIONS.forEach(function(key){
+    var set = Object.create(null);
+    (LIBRARY[key] || []).forEach(function(entry){
+      var text = (typeof entry === "string") ? entry : (entry && entry.text);
+      if (text) set[norm(text)] = true;
+    });
+    BUILTIN[key] = set;
+  });
+  /* Live master mirror for this page: { key: {items:[{id,text,subs|mode}], hidden:[norm]} }. */
+  var MASTER = {};
+  SECTIONS.forEach(function(k){ MASTER[k] = { items: [], hidden: [] }; });
+  var masterReady = false;
+  var pending = {};   /* reqId -> callback */
+
+  function talk(msg){ if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); }
+  function toast(text, bad){
+    try{ var t=document.createElement("div"); t.textContent=text;
+      t.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:"+(bad?"#9d0e16":"#1B2A4A")+";color:#fff;padding:10px 16px;border-radius:8px;font:600 13px/1.3 -apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:86vw;text-align:center";
+      document.body.appendChild(t); setTimeout(function(){ t.style.transition="opacity .4s"; t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); }, 2600);
+    }catch(_){}
+  }
+
+  /* Pull this page's sections out of the master document the shell broadcasts. */
+  function ingest(sections){
+    sections = sections || {};
+    SECTIONS.forEach(function(key){
+      var sk = SUITE_PAGE_ID + ":" + key;
+      var items = Array.isArray(sections[sk]) ? sections[sk] : [];
+      var hidden = Array.isArray(sections[sk + ":hidden"]) ? sections[sk + ":hidden"] : [];
+      MASTER[key] = { items: items.slice(), hidden: hidden.slice() };
+    });
+    masterReady = true;
+  }
+
+  /* Merge saved master items into the live state for a section, and drop any
+     line whose text was hidden (tombstoned) in the master. Keeps checked state
+     and existing edits; appends saved items not already present. */
+  function applyMasterToState(key){
+    var m = MASTER[key]; if (!m) return;
+    var seen = {};
+    (state[key] || []).forEach(function(it){ seen[norm(it.text)] = true; });
+    m.items.forEach(function(it){
+      if (seen[norm(it.text)]) return;
+      if (key === "incexc"){ state.incexc.push({ text: it.text, mode: (it.mode||"inc") }); }
+      else { state[key].push({ text: it.text, checked:false, subs: (it.subs||[]).map(function(s){ return { text:s, checked:false }; }) }); }
+      seen[norm(it.text)] = true;
+    });
+    /* Remove hidden built-ins / items the user deleted from the master, but never
+       remove a line the user has checked or typed into in this session. */
+    if (m.hidden && m.hidden.length){
+      var hide = {}; m.hidden.forEach(function(n){ hide[n] = true; });
+      state[key] = (state[key] || []).filter(function(it){
+        if (!hide[norm(it.text)]) return true;
+        if (it.checked) return true;                 /* keep anything in use */
+        if (key === "incexc" && it.mode && it.mode !== "inc") return true;
+        return false;
+      });
+    }
+  }
+  function applyMasterAll(){
+    SECTIONS.forEach(function(key){
+      applyMasterToState(key);
+      if (key === "incexc" && typeof renderIncExc === "function") renderIncExc();
+      else if (typeof render === "function") render(key);
+    });
+  }
+
+  /* Is this line eligible to be saved to the master? Only custom lines with text
+     that is neither a built-in nor already saved. */
+  function isSaveable(key, text){
+    var n = norm(text);
+    if (!n) return false;
+    if (BUILTIN[key] && BUILTIN[key][n]) return false;
+    if (MASTER[key] && MASTER[key].items.some(function(it){ return norm(it.text) === n; })) return false;
+    return true;
+  }
+
+  /* Send an add/delete/hide op; refresh on the ack. */
+  function sendOp(key, op, done){
+    var reqId = "vb" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    op.page = SUITE_PAGE_ID; op.key = key;
+    pending[reqId] = done || null;
+    talk({ fdec:true, type:"save-verbiage-master", op: op, reqId: reqId, from: "view-" + SUITE_PAGE_ID });
+  }
+
+  /* --- Save a custom line to the master --- */
+  function saveLine(key, item){
+    var text = (item && item.text || "").trim();
+    if (!isSaveable(key, text)){ toast("Nothing new to save for this line.", true); return; }
+    var add = { text: text };
+    if (key === "incexc") add.mode = item.mode || "inc";
+    else add.subs = (item.subs || []).map(function(s){ return (s && s.text || "").trim(); }).filter(Boolean);
+    toast("Saving to the master list\u2026");
+    sendOp(key, { adds: [add] }, function(res){
+      if (res && res.ok) toast("Saved to the master list \u2014 available for everyone.");
+      else toast((res && res.error) || "Could not save to the master list.", true);
+    });
+  }
+
+  /* --- Edit-master panel: list built-ins + saved items, allow verified delete --- */
+  function openEditPanel(key){
+    var existing = document.getElementById("vbm-ov"); if (existing) existing.remove();
+    var ov = document.createElement("div"); ov.id = "vbm-ov";
+    ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;max-width:720px;width:100%;max-height:82vh;overflow:auto;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:18px 18px 22px";
+    var titleMap = { scope:"Scope of Work", notes:"Notes", incexc:"Inclusions / Exclusions", quals:"Qualifications", resp:"Responsibilities", billing:"Billing & Payment Terms", closing:"Closing" };
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">'
+      + '<h3 style="margin:0;font:700 16px/1.2 -apple-system,Segoe UI,Arial,sans-serif;color:#1B2A4A">Edit master list \u2014 ' + (titleMap[key]||key) + '</h3>'
+      + '<button type="button" id="vbm-x" style="border:none;background:#eef1f6;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer">\u00d7</button></div>'
+      + '<p style="margin:0 0 12px;font:13px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#555">Delete removes an item from the master list for everyone. Existing fields can be edited on a quote without changing the master; only deletions here are permanent. You will be asked to confirm each delete.</p>'
+      + '<div id="vbm-list"></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    var close = function(){ ov.remove(); };
+    box.querySelector("#vbm-x").addEventListener("click", close);
+    ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+
+    var listWrap = box.querySelector("#vbm-list");
+    function paint(){
+      /* Build the full master-eligible set: built-in LIBRARY lines (minus hidden)
+         plus saved items. */
+      var hide = {}; (MASTER[key].hidden||[]).forEach(function(n){ hide[n] = true; });
+      var rows = [];
+      (LIBRARY[key] || []).forEach(function(entry){
+        var text = (typeof entry === "string") ? entry : (entry && entry.text);
+        if (!text) return;
+        rows.push({ text: text, source: "built-in", hidden: !!hide[norm(text)] });
+      });
+      (MASTER[key].items || []).forEach(function(it){ rows.push({ text: it.text, source: "saved", id: it.id }); });
+      if (!rows.length){ listWrap.innerHTML = '<p style="color:#888;font:13px -apple-system,Segoe UI,Arial,sans-serif">No items.</p>'; return; }
+      listWrap.innerHTML = "";
+      rows.forEach(function(r){
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #eef1f6" + (r.hidden ? ";opacity:.45" : "");
+        var txt = document.createElement("div");
+        txt.style.cssText = "flex:1;font:13px/1.4 -apple-system,Segoe UI,Arial,sans-serif;color:#222";
+        txt.textContent = r.text + (r.hidden ? "  (deleted)" : "");
+        var tag = document.createElement("span");
+        tag.style.cssText = "flex:none;font:600 11px -apple-system,Segoe UI,Arial,sans-serif;color:" + (r.source==="saved"?"#0d5b64":"#8a6d3b") + ";background:" + (r.source==="saved"?"#d6f0f3":"#fcf3e3") + ";border-radius:5px;padding:2px 7px;align-self:center";
+        tag.textContent = r.source === "saved" ? "saved" : "built-in";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.style.cssText = "flex:none;border:1px solid #e3b3b6;background:#fdecee;color:#9d0e16;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;align-self:center";
+        del.textContent = r.hidden ? "Restore" : "Delete";
+        del.addEventListener("click", function(){
+          if (r.hidden){
+            sendOp(key, { unhides: [r.text] }, function(res){ if (res && res.ok) toast("Restored."); else toast((res&&res.error)||"Could not restore.", true); });
+            return;
+          }
+          if (!confirm('Permanently remove this item from the master list for everyone?\n\n"' + r.text + '"')) return;
+          var op = (r.source === "saved") ? { deletes: [r.id] } : { hides: [r.text] };
+          sendOp(key, op, function(res){ if (res && res.ok) toast("Removed from the master list."); else toast((res&&res.error)||"Could not remove the item.", true); });
+        });
+        row.append(txt, tag, del);
+        listWrap.appendChild(row);
+      });
+    }
+    paint();
+    /* Repaint when the master updates after a delete/restore. */
+    box.__repaint = paint;
+    ov.__key = key;
+  }
+
+  /* Add an "Edit master list" button into each section header (next to +Add). */
+  function addHeaderButtons(){
+    SECTIONS.forEach(function(key){
+      var addBtn = document.querySelector('[data-add="' + key + '"]');
+      if (!addBtn || addBtn.parentNode.querySelector('[data-editmaster="' + key + '"]')) return;
+      var b = document.createElement("button");
+      b.className = "small noprint";
+      b.type = "button";
+      b.setAttribute("data-editmaster", key);
+      b.textContent = "Edit master list";
+      b.style.marginLeft = "4px";
+      b.addEventListener("click", function(){ openEditPanel(key); });
+      addBtn.parentNode.insertBefore(b, addBtn.nextSibling);
+    });
+  }
+
+  /* After each render, add a "Save to master" button to any saveable custom line. */
+  function decorateSaveButtons(){
+    SECTIONS.forEach(function(key){
+      var ul = document.getElementById("list-" + key);
+      if (!ul) return;
+      var items = state[key] || [];
+      var lis = ul.querySelectorAll(":scope > li.item");
+      lis.forEach(function(li){
+        var idx = parseInt(li.dataset.index, 10);
+        var item = isNaN(idx) ? null : items[idx]; if (!item) return;
+        var already = li.querySelector('[data-savemaster]');
+        if (!isSaveable(key, item.text)){ if (already) already.remove(); return; }
+        if (already) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("data-savemaster", "1");
+        b.className = "noprint";
+        b.title = "Save this new line to the shared master list for future use";
+        b.textContent = "\u2605 Save to master";
+        b.style.cssText = "flex:none;align-self:center;border:1px solid #8fd2d9;background:#d6f0f3;color:#0d5b64;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;margin-left:4px";
+        b.addEventListener("click", function(){ saveLine(key, item); b.textContent="\u2713 Saved"; b.disabled=true; b.style.opacity=".6"; });
+        li.appendChild(b);
+      });
+    });
+  }
+
+  /* Wrap render/renderIncExc so the save buttons reappear after every repaint. */
+  var _render = (typeof render === "function") ? render : null;
+  if (_render){ window.render = function(k){ _render(k); try{ decorateSaveButtons(); }catch(_){} }; }
+  var _renderIE = (typeof renderIncExc === "function") ? renderIncExc : null;
+  if (_renderIE){ window.renderIncExc = function(){ _renderIE(); try{ decorateSaveButtons(); }catch(_){} }; }
+
+  /* Listen for the master broadcast from the shell. */
+  window.addEventListener("message", function(e){
+    var d = e.data; if (!d || d.fdec !== true) return;
+    if (d.type === "verbiage-master"){
+      ingest(d.data);
+      try{ applyMasterAll(); }catch(_){}
+      try{ decorateSaveButtons(); }catch(_){}
+      var ov = document.getElementById("vbm-ov");
+      if (ov && ov.__key){ var box = ov.firstChild; if (box && box.__repaint) box.__repaint(); }
+      return;
+    }
+    if (d.type === "verbiage-master-saved"){
+      var cb = pending[d.reqId]; if (cb){ delete pending[d.reqId]; cb(d); }
+      return;
+    }
+  });
+
+  /* Request the master once the page is ready. */
+  function boot(){ addHeaderButtons(); decorateSaveButtons(); talk({ fdec:true, type:"request-verbiage-master" }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+/* =============== END SHARED VERBIAGE MASTER LIST =============== */
+
 
 /* ---------------- draft restore (hydrate from embedded saved state) ---------------- */
 document.getElementById("metaLine").textContent = "V" + APP_META.version + " \u00b7 " + APP_META.author;
@@ -7520,6 +8018,7 @@ function renderIncExc(){
   state.incexc.forEach((item, i) => {
     const li = document.createElement("li");
     li.className = "item" + (item.mode === "off" ? " omitted" : "");
+    li.dataset.index = i;
 
     const seg = document.createElement("div");
     seg.className = "seg";
@@ -7597,6 +8096,254 @@ document.querySelectorAll("[data-add]").forEach(btn => {
 document.querySelectorAll("[data-filter]").forEach(inp => {
   inp.addEventListener("input", () => render(inp.dataset.filter));
 });
+
+/* ================= SHARED VERBIAGE MASTER LIST (save / edit / delete) =================
+   New custom lines can be saved to a company-wide master list stored in Firebase
+   (through the suite shell). Saved lines then appear for everyone, on every device.
+   Editing an existing field never changes the master — only an explicit "Save to
+   master" on a custom line, or an explicit verified delete, touches it.
+   Sections covered: scope, notes, incexc (inclusions/exclusions), quals, resp,
+   billing, closing. */
+(function(){
+  var SECTIONS = ["scope","notes","incexc","quals","resp","billing","closing"];
+  var norm = function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+  /* Normalized text of every built-in LIBRARY line, per section. */
+  var BUILTIN = {};
+  SECTIONS.forEach(function(key){
+    var set = Object.create(null);
+    (LIBRARY[key] || []).forEach(function(entry){
+      var text = (typeof entry === "string") ? entry : (entry && entry.text);
+      if (text) set[norm(text)] = true;
+    });
+    BUILTIN[key] = set;
+  });
+  /* Live master mirror for this page: { key: {items:[{id,text,subs|mode}], hidden:[norm]} }. */
+  var MASTER = {};
+  SECTIONS.forEach(function(k){ MASTER[k] = { items: [], hidden: [] }; });
+  var masterReady = false;
+  var pending = {};   /* reqId -> callback */
+
+  function talk(msg){ if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); }
+  function toast(text, bad){
+    try{ var t=document.createElement("div"); t.textContent=text;
+      t.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:"+(bad?"#9d0e16":"#1B2A4A")+";color:#fff;padding:10px 16px;border-radius:8px;font:600 13px/1.3 -apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:86vw;text-align:center";
+      document.body.appendChild(t); setTimeout(function(){ t.style.transition="opacity .4s"; t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); }, 2600);
+    }catch(_){}
+  }
+
+  /* Pull this page's sections out of the master document the shell broadcasts. */
+  function ingest(sections){
+    sections = sections || {};
+    SECTIONS.forEach(function(key){
+      var sk = SUITE_PAGE_ID + ":" + key;
+      var items = Array.isArray(sections[sk]) ? sections[sk] : [];
+      var hidden = Array.isArray(sections[sk + ":hidden"]) ? sections[sk + ":hidden"] : [];
+      MASTER[key] = { items: items.slice(), hidden: hidden.slice() };
+    });
+    masterReady = true;
+  }
+
+  /* Merge saved master items into the live state for a section, and drop any
+     line whose text was hidden (tombstoned) in the master. Keeps checked state
+     and existing edits; appends saved items not already present. */
+  function applyMasterToState(key){
+    var m = MASTER[key]; if (!m) return;
+    var seen = {};
+    (state[key] || []).forEach(function(it){ seen[norm(it.text)] = true; });
+    m.items.forEach(function(it){
+      if (seen[norm(it.text)]) return;
+      if (key === "incexc"){ state.incexc.push({ text: it.text, mode: (it.mode||"inc") }); }
+      else { state[key].push({ text: it.text, checked:false, subs: (it.subs||[]).map(function(s){ return { text:s, checked:false }; }) }); }
+      seen[norm(it.text)] = true;
+    });
+    /* Remove hidden built-ins / items the user deleted from the master, but never
+       remove a line the user has checked or typed into in this session. */
+    if (m.hidden && m.hidden.length){
+      var hide = {}; m.hidden.forEach(function(n){ hide[n] = true; });
+      state[key] = (state[key] || []).filter(function(it){
+        if (!hide[norm(it.text)]) return true;
+        if (it.checked) return true;                 /* keep anything in use */
+        if (key === "incexc" && it.mode && it.mode !== "inc") return true;
+        return false;
+      });
+    }
+  }
+  function applyMasterAll(){
+    SECTIONS.forEach(function(key){
+      applyMasterToState(key);
+      if (key === "incexc" && typeof renderIncExc === "function") renderIncExc();
+      else if (typeof render === "function") render(key);
+    });
+  }
+
+  /* Is this line eligible to be saved to the master? Only custom lines with text
+     that is neither a built-in nor already saved. */
+  function isSaveable(key, text){
+    var n = norm(text);
+    if (!n) return false;
+    if (BUILTIN[key] && BUILTIN[key][n]) return false;
+    if (MASTER[key] && MASTER[key].items.some(function(it){ return norm(it.text) === n; })) return false;
+    return true;
+  }
+
+  /* Send an add/delete/hide op; refresh on the ack. */
+  function sendOp(key, op, done){
+    var reqId = "vb" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    op.page = SUITE_PAGE_ID; op.key = key;
+    pending[reqId] = done || null;
+    talk({ fdec:true, type:"save-verbiage-master", op: op, reqId: reqId, from: "view-" + SUITE_PAGE_ID });
+  }
+
+  /* --- Save a custom line to the master --- */
+  function saveLine(key, item){
+    var text = (item && item.text || "").trim();
+    if (!isSaveable(key, text)){ toast("Nothing new to save for this line.", true); return; }
+    var add = { text: text };
+    if (key === "incexc") add.mode = item.mode || "inc";
+    else add.subs = (item.subs || []).map(function(s){ return (s && s.text || "").trim(); }).filter(Boolean);
+    toast("Saving to the master list\u2026");
+    sendOp(key, { adds: [add] }, function(res){
+      if (res && res.ok) toast("Saved to the master list \u2014 available for everyone.");
+      else toast((res && res.error) || "Could not save to the master list.", true);
+    });
+  }
+
+  /* --- Edit-master panel: list built-ins + saved items, allow verified delete --- */
+  function openEditPanel(key){
+    var existing = document.getElementById("vbm-ov"); if (existing) existing.remove();
+    var ov = document.createElement("div"); ov.id = "vbm-ov";
+    ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;max-width:720px;width:100%;max-height:82vh;overflow:auto;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:18px 18px 22px";
+    var titleMap = { scope:"Scope of Work", notes:"Notes", incexc:"Inclusions / Exclusions", quals:"Qualifications", resp:"Responsibilities", billing:"Billing & Payment Terms", closing:"Closing" };
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">'
+      + '<h3 style="margin:0;font:700 16px/1.2 -apple-system,Segoe UI,Arial,sans-serif;color:#1B2A4A">Edit master list \u2014 ' + (titleMap[key]||key) + '</h3>'
+      + '<button type="button" id="vbm-x" style="border:none;background:#eef1f6;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer">\u00d7</button></div>'
+      + '<p style="margin:0 0 12px;font:13px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#555">Delete removes an item from the master list for everyone. Existing fields can be edited on a quote without changing the master; only deletions here are permanent. You will be asked to confirm each delete.</p>'
+      + '<div id="vbm-list"></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    var close = function(){ ov.remove(); };
+    box.querySelector("#vbm-x").addEventListener("click", close);
+    ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+
+    var listWrap = box.querySelector("#vbm-list");
+    function paint(){
+      /* Build the full master-eligible set: built-in LIBRARY lines (minus hidden)
+         plus saved items. */
+      var hide = {}; (MASTER[key].hidden||[]).forEach(function(n){ hide[n] = true; });
+      var rows = [];
+      (LIBRARY[key] || []).forEach(function(entry){
+        var text = (typeof entry === "string") ? entry : (entry && entry.text);
+        if (!text) return;
+        rows.push({ text: text, source: "built-in", hidden: !!hide[norm(text)] });
+      });
+      (MASTER[key].items || []).forEach(function(it){ rows.push({ text: it.text, source: "saved", id: it.id }); });
+      if (!rows.length){ listWrap.innerHTML = '<p style="color:#888;font:13px -apple-system,Segoe UI,Arial,sans-serif">No items.</p>'; return; }
+      listWrap.innerHTML = "";
+      rows.forEach(function(r){
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #eef1f6" + (r.hidden ? ";opacity:.45" : "");
+        var txt = document.createElement("div");
+        txt.style.cssText = "flex:1;font:13px/1.4 -apple-system,Segoe UI,Arial,sans-serif;color:#222";
+        txt.textContent = r.text + (r.hidden ? "  (deleted)" : "");
+        var tag = document.createElement("span");
+        tag.style.cssText = "flex:none;font:600 11px -apple-system,Segoe UI,Arial,sans-serif;color:" + (r.source==="saved"?"#0d5b64":"#8a6d3b") + ";background:" + (r.source==="saved"?"#d6f0f3":"#fcf3e3") + ";border-radius:5px;padding:2px 7px;align-self:center";
+        tag.textContent = r.source === "saved" ? "saved" : "built-in";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.style.cssText = "flex:none;border:1px solid #e3b3b6;background:#fdecee;color:#9d0e16;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;align-self:center";
+        del.textContent = r.hidden ? "Restore" : "Delete";
+        del.addEventListener("click", function(){
+          if (r.hidden){
+            sendOp(key, { unhides: [r.text] }, function(res){ if (res && res.ok) toast("Restored."); else toast((res&&res.error)||"Could not restore.", true); });
+            return;
+          }
+          if (!confirm('Permanently remove this item from the master list for everyone?\n\n"' + r.text + '"')) return;
+          var op = (r.source === "saved") ? { deletes: [r.id] } : { hides: [r.text] };
+          sendOp(key, op, function(res){ if (res && res.ok) toast("Removed from the master list."); else toast((res&&res.error)||"Could not remove the item.", true); });
+        });
+        row.append(txt, tag, del);
+        listWrap.appendChild(row);
+      });
+    }
+    paint();
+    /* Repaint when the master updates after a delete/restore. */
+    box.__repaint = paint;
+    ov.__key = key;
+  }
+
+  /* Add an "Edit master list" button into each section header (next to +Add). */
+  function addHeaderButtons(){
+    SECTIONS.forEach(function(key){
+      var addBtn = document.querySelector('[data-add="' + key + '"]');
+      if (!addBtn || addBtn.parentNode.querySelector('[data-editmaster="' + key + '"]')) return;
+      var b = document.createElement("button");
+      b.className = "small noprint";
+      b.type = "button";
+      b.setAttribute("data-editmaster", key);
+      b.textContent = "Edit master list";
+      b.style.marginLeft = "4px";
+      b.addEventListener("click", function(){ openEditPanel(key); });
+      addBtn.parentNode.insertBefore(b, addBtn.nextSibling);
+    });
+  }
+
+  /* After each render, add a "Save to master" button to any saveable custom line. */
+  function decorateSaveButtons(){
+    SECTIONS.forEach(function(key){
+      var ul = document.getElementById("list-" + key);
+      if (!ul) return;
+      var items = state[key] || [];
+      var lis = ul.querySelectorAll(":scope > li.item");
+      lis.forEach(function(li){
+        var idx = parseInt(li.dataset.index, 10);
+        var item = isNaN(idx) ? null : items[idx]; if (!item) return;
+        var already = li.querySelector('[data-savemaster]');
+        if (!isSaveable(key, item.text)){ if (already) already.remove(); return; }
+        if (already) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("data-savemaster", "1");
+        b.className = "noprint";
+        b.title = "Save this new line to the shared master list for future use";
+        b.textContent = "\u2605 Save to master";
+        b.style.cssText = "flex:none;align-self:center;border:1px solid #8fd2d9;background:#d6f0f3;color:#0d5b64;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;margin-left:4px";
+        b.addEventListener("click", function(){ saveLine(key, item); b.textContent="\u2713 Saved"; b.disabled=true; b.style.opacity=".6"; });
+        li.appendChild(b);
+      });
+    });
+  }
+
+  /* Wrap render/renderIncExc so the save buttons reappear after every repaint. */
+  var _render = (typeof render === "function") ? render : null;
+  if (_render){ window.render = function(k){ _render(k); try{ decorateSaveButtons(); }catch(_){} }; }
+  var _renderIE = (typeof renderIncExc === "function") ? renderIncExc : null;
+  if (_renderIE){ window.renderIncExc = function(){ _renderIE(); try{ decorateSaveButtons(); }catch(_){} }; }
+
+  /* Listen for the master broadcast from the shell. */
+  window.addEventListener("message", function(e){
+    var d = e.data; if (!d || d.fdec !== true) return;
+    if (d.type === "verbiage-master"){
+      ingest(d.data);
+      try{ applyMasterAll(); }catch(_){}
+      try{ decorateSaveButtons(); }catch(_){}
+      var ov = document.getElementById("vbm-ov");
+      if (ov && ov.__key){ var box = ov.firstChild; if (box && box.__repaint) box.__repaint(); }
+      return;
+    }
+    if (d.type === "verbiage-master-saved"){
+      var cb = pending[d.reqId]; if (cb){ delete pending[d.reqId]; cb(d); }
+      return;
+    }
+  });
+
+  /* Request the master once the page is ready. */
+  function boot(){ addHeaderButtons(); decorateSaveButtons(); talk({ fdec:true, type:"request-verbiage-master" }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+/* =============== END SHARED VERBIAGE MASTER LIST =============== */
+
 
 /* ---------------- draft restore (hydrate from embedded saved state) ---------------- */
 document.getElementById("metaLine").textContent = "V" + APP_META.version + " \u00b7 " + APP_META.author;
@@ -9136,6 +9883,7 @@ function renderIncExc(){
   state.incexc.forEach((item, i) => {
     const li = document.createElement("li");
     li.className = "item" + (item.mode === "off" ? " omitted" : "");
+    li.dataset.index = i;
 
     const seg = document.createElement("div");
     seg.className = "seg";
@@ -9213,6 +9961,254 @@ document.querySelectorAll("[data-add]").forEach(btn => {
 document.querySelectorAll("[data-filter]").forEach(inp => {
   inp.addEventListener("input", () => render(inp.dataset.filter));
 });
+
+/* ================= SHARED VERBIAGE MASTER LIST (save / edit / delete) =================
+   New custom lines can be saved to a company-wide master list stored in Firebase
+   (through the suite shell). Saved lines then appear for everyone, on every device.
+   Editing an existing field never changes the master — only an explicit "Save to
+   master" on a custom line, or an explicit verified delete, touches it.
+   Sections covered: scope, notes, incexc (inclusions/exclusions), quals, resp,
+   billing, closing. */
+(function(){
+  var SECTIONS = ["scope","notes","incexc","quals","resp","billing","closing"];
+  var norm = function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+  /* Normalized text of every built-in LIBRARY line, per section. */
+  var BUILTIN = {};
+  SECTIONS.forEach(function(key){
+    var set = Object.create(null);
+    (LIBRARY[key] || []).forEach(function(entry){
+      var text = (typeof entry === "string") ? entry : (entry && entry.text);
+      if (text) set[norm(text)] = true;
+    });
+    BUILTIN[key] = set;
+  });
+  /* Live master mirror for this page: { key: {items:[{id,text,subs|mode}], hidden:[norm]} }. */
+  var MASTER = {};
+  SECTIONS.forEach(function(k){ MASTER[k] = { items: [], hidden: [] }; });
+  var masterReady = false;
+  var pending = {};   /* reqId -> callback */
+
+  function talk(msg){ if (window.parent && window.parent !== window) window.parent.postMessage(msg, "*"); }
+  function toast(text, bad){
+    try{ var t=document.createElement("div"); t.textContent=text;
+      t.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;background:"+(bad?"#9d0e16":"#1B2A4A")+";color:#fff;padding:10px 16px;border-radius:8px;font:600 13px/1.3 -apple-system,Segoe UI,Arial,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:86vw;text-align:center";
+      document.body.appendChild(t); setTimeout(function(){ t.style.transition="opacity .4s"; t.style.opacity="0"; setTimeout(function(){ if(t.parentNode) t.parentNode.removeChild(t); },450); }, 2600);
+    }catch(_){}
+  }
+
+  /* Pull this page's sections out of the master document the shell broadcasts. */
+  function ingest(sections){
+    sections = sections || {};
+    SECTIONS.forEach(function(key){
+      var sk = SUITE_PAGE_ID + ":" + key;
+      var items = Array.isArray(sections[sk]) ? sections[sk] : [];
+      var hidden = Array.isArray(sections[sk + ":hidden"]) ? sections[sk + ":hidden"] : [];
+      MASTER[key] = { items: items.slice(), hidden: hidden.slice() };
+    });
+    masterReady = true;
+  }
+
+  /* Merge saved master items into the live state for a section, and drop any
+     line whose text was hidden (tombstoned) in the master. Keeps checked state
+     and existing edits; appends saved items not already present. */
+  function applyMasterToState(key){
+    var m = MASTER[key]; if (!m) return;
+    var seen = {};
+    (state[key] || []).forEach(function(it){ seen[norm(it.text)] = true; });
+    m.items.forEach(function(it){
+      if (seen[norm(it.text)]) return;
+      if (key === "incexc"){ state.incexc.push({ text: it.text, mode: (it.mode||"inc") }); }
+      else { state[key].push({ text: it.text, checked:false, subs: (it.subs||[]).map(function(s){ return { text:s, checked:false }; }) }); }
+      seen[norm(it.text)] = true;
+    });
+    /* Remove hidden built-ins / items the user deleted from the master, but never
+       remove a line the user has checked or typed into in this session. */
+    if (m.hidden && m.hidden.length){
+      var hide = {}; m.hidden.forEach(function(n){ hide[n] = true; });
+      state[key] = (state[key] || []).filter(function(it){
+        if (!hide[norm(it.text)]) return true;
+        if (it.checked) return true;                 /* keep anything in use */
+        if (key === "incexc" && it.mode && it.mode !== "inc") return true;
+        return false;
+      });
+    }
+  }
+  function applyMasterAll(){
+    SECTIONS.forEach(function(key){
+      applyMasterToState(key);
+      if (key === "incexc" && typeof renderIncExc === "function") renderIncExc();
+      else if (typeof render === "function") render(key);
+    });
+  }
+
+  /* Is this line eligible to be saved to the master? Only custom lines with text
+     that is neither a built-in nor already saved. */
+  function isSaveable(key, text){
+    var n = norm(text);
+    if (!n) return false;
+    if (BUILTIN[key] && BUILTIN[key][n]) return false;
+    if (MASTER[key] && MASTER[key].items.some(function(it){ return norm(it.text) === n; })) return false;
+    return true;
+  }
+
+  /* Send an add/delete/hide op; refresh on the ack. */
+  function sendOp(key, op, done){
+    var reqId = "vb" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    op.page = SUITE_PAGE_ID; op.key = key;
+    pending[reqId] = done || null;
+    talk({ fdec:true, type:"save-verbiage-master", op: op, reqId: reqId, from: "view-" + SUITE_PAGE_ID });
+  }
+
+  /* --- Save a custom line to the master --- */
+  function saveLine(key, item){
+    var text = (item && item.text || "").trim();
+    if (!isSaveable(key, text)){ toast("Nothing new to save for this line.", true); return; }
+    var add = { text: text };
+    if (key === "incexc") add.mode = item.mode || "inc";
+    else add.subs = (item.subs || []).map(function(s){ return (s && s.text || "").trim(); }).filter(Boolean);
+    toast("Saving to the master list\u2026");
+    sendOp(key, { adds: [add] }, function(res){
+      if (res && res.ok) toast("Saved to the master list \u2014 available for everyone.");
+      else toast((res && res.error) || "Could not save to the master list.", true);
+    });
+  }
+
+  /* --- Edit-master panel: list built-ins + saved items, allow verified delete --- */
+  function openEditPanel(key){
+    var existing = document.getElementById("vbm-ov"); if (existing) existing.remove();
+    var ov = document.createElement("div"); ov.id = "vbm-ov";
+    ov.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:18px";
+    var box = document.createElement("div");
+    box.style.cssText = "background:#fff;max-width:720px;width:100%;max-height:82vh;overflow:auto;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.4);padding:18px 18px 22px";
+    var titleMap = { scope:"Scope of Work", notes:"Notes", incexc:"Inclusions / Exclusions", quals:"Qualifications", resp:"Responsibilities", billing:"Billing & Payment Terms", closing:"Closing" };
+    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">'
+      + '<h3 style="margin:0;font:700 16px/1.2 -apple-system,Segoe UI,Arial,sans-serif;color:#1B2A4A">Edit master list \u2014 ' + (titleMap[key]||key) + '</h3>'
+      + '<button type="button" id="vbm-x" style="border:none;background:#eef1f6;border-radius:6px;width:30px;height:30px;font-size:18px;cursor:pointer">\u00d7</button></div>'
+      + '<p style="margin:0 0 12px;font:13px/1.45 -apple-system,Segoe UI,Arial,sans-serif;color:#555">Delete removes an item from the master list for everyone. Existing fields can be edited on a quote without changing the master; only deletions here are permanent. You will be asked to confirm each delete.</p>'
+      + '<div id="vbm-list"></div>';
+    ov.appendChild(box); document.body.appendChild(ov);
+    var close = function(){ ov.remove(); };
+    box.querySelector("#vbm-x").addEventListener("click", close);
+    ov.addEventListener("click", function(e){ if (e.target === ov) close(); });
+
+    var listWrap = box.querySelector("#vbm-list");
+    function paint(){
+      /* Build the full master-eligible set: built-in LIBRARY lines (minus hidden)
+         plus saved items. */
+      var hide = {}; (MASTER[key].hidden||[]).forEach(function(n){ hide[n] = true; });
+      var rows = [];
+      (LIBRARY[key] || []).forEach(function(entry){
+        var text = (typeof entry === "string") ? entry : (entry && entry.text);
+        if (!text) return;
+        rows.push({ text: text, source: "built-in", hidden: !!hide[norm(text)] });
+      });
+      (MASTER[key].items || []).forEach(function(it){ rows.push({ text: it.text, source: "saved", id: it.id }); });
+      if (!rows.length){ listWrap.innerHTML = '<p style="color:#888;font:13px -apple-system,Segoe UI,Arial,sans-serif">No items.</p>'; return; }
+      listWrap.innerHTML = "";
+      rows.forEach(function(r){
+        var row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:10px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid #eef1f6" + (r.hidden ? ";opacity:.45" : "");
+        var txt = document.createElement("div");
+        txt.style.cssText = "flex:1;font:13px/1.4 -apple-system,Segoe UI,Arial,sans-serif;color:#222";
+        txt.textContent = r.text + (r.hidden ? "  (deleted)" : "");
+        var tag = document.createElement("span");
+        tag.style.cssText = "flex:none;font:600 11px -apple-system,Segoe UI,Arial,sans-serif;color:" + (r.source==="saved"?"#0d5b64":"#8a6d3b") + ";background:" + (r.source==="saved"?"#d6f0f3":"#fcf3e3") + ";border-radius:5px;padding:2px 7px;align-self:center";
+        tag.textContent = r.source === "saved" ? "saved" : "built-in";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.style.cssText = "flex:none;border:1px solid #e3b3b6;background:#fdecee;color:#9d0e16;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;align-self:center";
+        del.textContent = r.hidden ? "Restore" : "Delete";
+        del.addEventListener("click", function(){
+          if (r.hidden){
+            sendOp(key, { unhides: [r.text] }, function(res){ if (res && res.ok) toast("Restored."); else toast((res&&res.error)||"Could not restore.", true); });
+            return;
+          }
+          if (!confirm('Permanently remove this item from the master list for everyone?\n\n"' + r.text + '"')) return;
+          var op = (r.source === "saved") ? { deletes: [r.id] } : { hides: [r.text] };
+          sendOp(key, op, function(res){ if (res && res.ok) toast("Removed from the master list."); else toast((res&&res.error)||"Could not remove the item.", true); });
+        });
+        row.append(txt, tag, del);
+        listWrap.appendChild(row);
+      });
+    }
+    paint();
+    /* Repaint when the master updates after a delete/restore. */
+    box.__repaint = paint;
+    ov.__key = key;
+  }
+
+  /* Add an "Edit master list" button into each section header (next to +Add). */
+  function addHeaderButtons(){
+    SECTIONS.forEach(function(key){
+      var addBtn = document.querySelector('[data-add="' + key + '"]');
+      if (!addBtn || addBtn.parentNode.querySelector('[data-editmaster="' + key + '"]')) return;
+      var b = document.createElement("button");
+      b.className = "small noprint";
+      b.type = "button";
+      b.setAttribute("data-editmaster", key);
+      b.textContent = "Edit master list";
+      b.style.marginLeft = "4px";
+      b.addEventListener("click", function(){ openEditPanel(key); });
+      addBtn.parentNode.insertBefore(b, addBtn.nextSibling);
+    });
+  }
+
+  /* After each render, add a "Save to master" button to any saveable custom line. */
+  function decorateSaveButtons(){
+    SECTIONS.forEach(function(key){
+      var ul = document.getElementById("list-" + key);
+      if (!ul) return;
+      var items = state[key] || [];
+      var lis = ul.querySelectorAll(":scope > li.item");
+      lis.forEach(function(li){
+        var idx = parseInt(li.dataset.index, 10);
+        var item = isNaN(idx) ? null : items[idx]; if (!item) return;
+        var already = li.querySelector('[data-savemaster]');
+        if (!isSaveable(key, item.text)){ if (already) already.remove(); return; }
+        if (already) return;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("data-savemaster", "1");
+        b.className = "noprint";
+        b.title = "Save this new line to the shared master list for future use";
+        b.textContent = "\u2605 Save to master";
+        b.style.cssText = "flex:none;align-self:center;border:1px solid #8fd2d9;background:#d6f0f3;color:#0d5b64;border-radius:6px;padding:3px 9px;font:600 12px -apple-system,Segoe UI,Arial,sans-serif;cursor:pointer;margin-left:4px";
+        b.addEventListener("click", function(){ saveLine(key, item); b.textContent="\u2713 Saved"; b.disabled=true; b.style.opacity=".6"; });
+        li.appendChild(b);
+      });
+    });
+  }
+
+  /* Wrap render/renderIncExc so the save buttons reappear after every repaint. */
+  var _render = (typeof render === "function") ? render : null;
+  if (_render){ window.render = function(k){ _render(k); try{ decorateSaveButtons(); }catch(_){} }; }
+  var _renderIE = (typeof renderIncExc === "function") ? renderIncExc : null;
+  if (_renderIE){ window.renderIncExc = function(){ _renderIE(); try{ decorateSaveButtons(); }catch(_){} }; }
+
+  /* Listen for the master broadcast from the shell. */
+  window.addEventListener("message", function(e){
+    var d = e.data; if (!d || d.fdec !== true) return;
+    if (d.type === "verbiage-master"){
+      ingest(d.data);
+      try{ applyMasterAll(); }catch(_){}
+      try{ decorateSaveButtons(); }catch(_){}
+      var ov = document.getElementById("vbm-ov");
+      if (ov && ov.__key){ var box = ov.firstChild; if (box && box.__repaint) box.__repaint(); }
+      return;
+    }
+    if (d.type === "verbiage-master-saved"){
+      var cb = pending[d.reqId]; if (cb){ delete pending[d.reqId]; cb(d); }
+      return;
+    }
+  });
+
+  /* Request the master once the page is ready. */
+  function boot(){ addHeaderButtons(); decorateSaveButtons(); talk({ fdec:true, type:"request-verbiage-master" }); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
+/* =============== END SHARED VERBIAGE MASTER LIST =============== */
+
 
 /* ---------------- draft restore (hydrate from embedded saved state) ---------------- */
 document.getElementById("metaLine").textContent = "V" + APP_META.version + " \u00b7 " + APP_META.author;
@@ -10401,6 +11397,28 @@ window.addEventListener('message', function(e){
     if (window.fdecSaveMasterCatalog){ window.fdecSaveMasterCatalog(d.data).then(function(ok){ if(ok){ window.__fdecMasterCatalog = d.data; window.__fdecMasterLoaded = true; } var f=document.getElementById('view-quote'); if (f && f.contentWindow) f.contentWindow.postMessage({ fdec:true, type:'master-catalog-saved', ok:!!ok }, '*'); }); }
     return;
   }
+  /* ---- Shared VERBIAGE master relay (broadcasts to all four verbiage pages) ---- */
+  if (d.type === 'request-verbiage-master' || d.type === 'save-verbiage-master'){
+    var VERB_VIEWS = ['view-proposal','view-annual','view-install','view-backflow'];
+    var bcastVerbiage = function(sections){
+      VERB_VIEWS.forEach(function(id){ var f=document.getElementById(id); if (f && f.contentWindow) f.contentWindow.postMessage({ fdec:true, type:'verbiage-master', data: sections || {} }, '*'); });
+    };
+    if (d.type === 'request-verbiage-master'){
+      if (window.__fdecVerbiageMasterLoaded){ bcastVerbiage(window.__fdecVerbiageMaster || {}); }
+      else if (window.fdecLoadVerbiageMaster){ window.fdecLoadVerbiageMaster().then(function(s){ window.__fdecVerbiageMaster = s || {}; window.__fdecVerbiageMasterLoaded = true; bcastVerbiage(window.__fdecVerbiageMaster); }); }
+      else bcastVerbiage({});
+      return;
+    }
+    /* save-verbiage-master: apply the op, then broadcast the fresh list and ack. */
+    if (window.fdecSaveVerbiageMaster){
+      window.fdecSaveVerbiageMaster(d.op || {}).then(function(res){
+        if (res && res.ok){ window.__fdecVerbiageMaster = res.sections || {}; window.__fdecVerbiageMasterLoaded = true; bcastVerbiage(window.__fdecVerbiageMaster); }
+        var f=document.getElementById(d.from || 'view-proposal');
+        if (f && f.contentWindow) f.contentWindow.postMessage({ fdec:true, type:'verbiage-master-saved', reqId:d.reqId, ok:!!(res&&res.ok), error:(res&&res.error)||'' }, '*');
+      });
+    }
+    return;
+  }
   if (d.type === 'reset-master-catalog'){
     if (window.fdecResetMasterCatalog){ window.fdecResetMasterCatalog().then(function(ok){ if(ok){ window.__fdecMasterCatalog = null; window.__fdecMasterLoaded = true; } var f=document.getElementById('view-quote'); if (f && f.contentWindow) f.contentWindow.postMessage({ fdec:true, type:'master-catalog-reset', ok:!!ok }, '*'); }); }
     return;
@@ -10954,6 +11972,75 @@ window.fdecSaveEquipMaster = async function(base, upserts, deletes){
 };
 window.__fdecMasterLoaded = false; window.__fdecMasterCatalog = null;
 (async function(){ try{ window.__fdecMasterCatalog = await window.fdecLoadMasterCatalog(); }catch(_){} window.__fdecMasterLoaded = true; })();
+
+/* ---- Shared master VERBIAGE list (config/verbiageMaster) ----
+   Stores custom verbiage lines added by users so they persist for everyone on
+   every device. One document holds a `sections` map keyed "<page>:<key>"
+   (e.g. "proposal:scope", "annual:notes"), each an array of items:
+     scope/notes/quals/resp/billing/closing : { id, text, subs:[string] }
+     incexc                                  : { id, text, mode }
+   Everyone can read and write it. Saves and deletes are merged into the latest
+   stored list by item id so two people editing at once do not clobber each
+   other. Built-in LIBRARY lines are NOT stored here; only user additions are. */
+window.fdecLoadVerbiageMaster = async function(){
+  try{
+    if (window.FDECAuth && window.FDECAuth.ready){ try{ await window.FDECAuth.ready; }catch(_){} }
+    var snap = await getDoc(doc(getFirestore(getApp("fdec")), "config", "verbiageMaster"));
+    if (snap.exists()){ var dd = snap.data(); return (dd && dd.sections && typeof dd.sections === "object") ? dd.sections : {}; }
+    return {};
+  }catch(err){ console.warn("verbiage master load failed", err); return {}; }
+};
+/* Apply add/delete operations to one section and persist the whole document.
+   op = { page, key, adds:[item], deletes:[id] }. Returns { ok, sections }. */
+window.fdecSaveVerbiageMaster = async function(op){
+  try{
+    if (window.FDECAuth && window.FDECAuth.ready){ try{ await window.FDECAuth.ready; }catch(_){} }
+    if (!op || !op.page || !op.key) return { ok:false, error:"Missing section." };
+    var ref = doc(getFirestore(getApp("fdec")), "config", "verbiageMaster");
+    var snap = await getDoc(ref);
+    var sections = (snap.exists() && snap.data() && snap.data().sections && typeof snap.data().sections === "object")
+      ? snap.data().sections : {};
+    var sk = op.page + ":" + op.key;
+    var incexc = (op.key === "incexc");
+    var newId = function(){ return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2,6); };
+    var clean = function(x){
+      if (!x || typeof x.text !== "string") return null;
+      var text = x.text.replace(/\s+/g, " ").trim().slice(0, 4000);
+      if (!text) return null;
+      var o = { id: (typeof x.id === "string" && x.id) ? x.id.slice(0,40) : newId(), text: text };
+      if (incexc){ o.mode = (x.mode === "exc" || x.mode === "off") ? x.mode : "inc"; }
+      else { o.subs = Array.isArray(x.subs) ? x.subs.map(function(s){ return String(s||"").replace(/\s+/g," ").trim().slice(0,2000); }).filter(Boolean).slice(0,40) : []; }
+      return o;
+    };
+    var list = Array.isArray(sections[sk]) ? sections[sk].map(clean).filter(Boolean) : [];
+    var norm = function(t){ return String(t||"").replace(/\s+/g," ").trim().toLowerCase(); };
+    var dels = {}; (op.deletes || []).forEach(function(id){ dels[id] = true; });
+    list = list.filter(function(x){ return !dels[x.id]; });
+    (op.adds || []).forEach(function(a){
+      var c = clean(a); if (!c) return;
+      /* De-dupe by normalized text: do not add an item already present. */
+      if (list.some(function(x){ return norm(x.text) === norm(c.text); })) return;
+      list.push(c);
+    });
+    sections[sk] = list;
+    /* Built-in LIBRARY lines deleted by a user are recorded as hidden tombstones
+       (by normalized text) in a parallel "<page>:<key>:hidden" list, so they stop
+       appearing for everyone. Re-adding the same text clears the tombstone. */
+    var hk = sk + ":hidden";
+    var hidden = Array.isArray(sections[hk]) ? sections[hk].slice() : [];
+    (op.hides || []).forEach(function(t){ var n = norm(t); if (n && hidden.indexOf(n) < 0) hidden.push(n); });
+    (op.unhides || []).forEach(function(t){ var n = norm(t); var i = hidden.indexOf(n); if (i >= 0) hidden.splice(i,1); });
+    /* Any text added back also un-hides it. */
+    (op.adds || []).forEach(function(a){ var n = norm(a && a.text); var i = hidden.indexOf(n); if (i >= 0) hidden.splice(i,1); });
+    sections[hk] = hidden;
+    var user = (window.FDECAuth && window.FDECAuth.user) || null, profile = (window.FDECAuth && window.FDECAuth.profile) || null;
+    var who = (profile && profile.name) || (user && user.email) || "";
+    await setDoc(ref, { sections: sections, updatedAt: serverTimestamp(), updatedBy: who }, { merge:true });
+    return { ok:true, sections: sections };
+  }catch(err){ console.warn("verbiage master save failed", err); return { ok:false, error:"Could not save the master list (" + ((err && err.code) || "error") + ")." }; }
+};
+window.__fdecVerbiageMaster = null; window.__fdecVerbiageMasterLoaded = false;
+(async function(){ try{ window.__fdecVerbiageMaster = await window.fdecLoadVerbiageMaster(); }catch(_){} window.__fdecVerbiageMasterLoaded = true; })();
 
 /* ---- Per-user signature block (stored on the signed-in user's own users/{uid}
    doc as quoteSignature; existing rules let a user write their own doc). ---- */
