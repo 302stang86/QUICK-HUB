@@ -3107,6 +3107,10 @@ function buildManpowerText(){
   const custSubMat = sumSubMaterials()*(1+P.subq);
   if (custSubMat > 0) costLines.push(`• Subcontractor material total: ${money(custSubMat)}`);
   if (custEquip > 0) costLines.push(`• Equipment total: ${money(custEquip)}`);
+  /* Rental total: FDEC rental (no markup) plus outside rental quotes (with the
+     outside-rental markup), billed to the customer like material and equipment. */
+  const custRental = sumGroup('fdecRental', FDEC_RENTAL) + sumMoneyRows('rentalQuotes')*(1+P.rentalq);
+  if (custRental > 0) costLines.push(`• Rental total: ${money(custRental)}`);
   if (costLines.length){
     blocks.costs = ['COST TOTALS', ...costLines];
   }
@@ -11899,9 +11903,62 @@ window.fdecLoadMasterCatalog = async function(){
   try{
     if (window.FDECAuth && window.FDECAuth.ready){ try{ await window.FDECAuth.ready; }catch(_){} }
     var snap = await getDoc(doc(getFirestore(getApp("fdec")), "config", "materialCatalog"));
-    if (snap.exists()){ var dd = snap.data(); return Array.isArray(dd.items) ? dd.items : null; }
+    if (snap.exists()){ var dd = snap.data(); window.__fdecMasterIncreases = (dd && dd.priceIncreases) || {}; return Array.isArray(dd.items) ? dd.items : null; }
+    window.__fdecMasterIncreases = {};
     return null;
   }catch(err){ console.warn("master catalog load failed", err); return null; }
+};
+/* ---- Scheduled itemized price increase ----
+   On or after a scheduled date, raise every master-catalog item price by a set
+   percentage, once, and record it so it never double-applies for anyone. The
+   2027 increase is a one-time 2% bump effective January 1, 2027, rounded to the
+   cent. Runs only when a master price list has already been saved; if none is
+   stored yet, it tells the admin to save the master list first. */
+window.fdecApplyScheduledPriceIncrease = async function(){
+  var SCHEDULE = [{ year: "2027", onOrAfter: "2027-01-01", pct: 0.02 }];
+  try{
+    if (window.FDECAuth && window.FDECAuth.ready){ try{ await window.FDECAuth.ready; }catch(_){} }
+    var ref = doc(getFirestore(getApp("fdec")), "config", "materialCatalog");
+    var snap = await getDoc(ref);
+    if (!snap.exists()) return;                      // no stored master yet — nothing to bump
+    var data = snap.data() || {};
+    var items = Array.isArray(data.items) ? data.items : null;
+    if (!items || !items.length) return;
+    var applied = data.priceIncreases || {};
+    var today = new Date();
+    var due = SCHEDULE.filter(function(s){ return !applied[s.year] && today >= new Date(s.onOrAfter + "T00:00:00"); });
+    if (!due.length) return;
+    /* Apply each due increase in order, compounding if more than one is pending. */
+    var factor = 1; due.forEach(function(s){ factor *= (1 + s.pct); });
+    var pctLabel = Math.round((factor - 1) * 10000) / 100;  // e.g. 2 or 2.04
+    if (!window.confirm("Apply the scheduled " + pctLabel + "% itemized price increase to the master price list now?\n\nEvery item's price will rise by " + pctLabel + "%, rounded to the cent, and the updated master list will be saved for everyone. This runs once.")) {
+      return;   // leave the marker unset so it can be applied later
+    }
+    var bump = function(v){
+      var n = parseFloat(v);
+      if (!isFinite(n)) return v;                    // leave blanks/non-numbers as-is
+      return (Math.round(n * factor * 100) / 100).toFixed(2);
+    };
+    var newItems = items.map(function(c){
+      return {
+        name: c.name, collapsed: c.collapsed,
+        subs: (c.subs || []).map(function(s){
+          return { name: s.name, collapsed: s.collapsed,
+            items: (s.items || []).map(function(it){ return { name: it.name, cost: bump(it.cost), qty: "" }; }) };
+        })
+      };
+    });
+    due.forEach(function(s){ applied[s.year] = true; });
+    var user = (window.FDECAuth && window.FDECAuth.user) || null, profile = (window.FDECAuth && window.FDECAuth.profile) || null;
+    var who = (profile && profile.name) || (user && user.email) || "";
+    await setDoc(ref, { items: newItems, priceIncreases: applied, updatedAt: serverTimestamp(), updatedBy: who });
+    window.__fdecMasterCatalog = newItems; window.__fdecMasterIncreases = applied; window.__fdecMasterLoaded = true;
+    try{
+      var f = document.getElementById("view-quote");
+      if (f && f.contentWindow) f.contentWindow.postMessage({ fdec:true, type:"master-catalog", data: newItems }, "*");
+    }catch(_){}
+    try{ alert("The " + pctLabel + "% price increase was applied and saved to the master price list."); }catch(_){}
+  }catch(err){ console.warn("scheduled price increase failed", err); }
 };
 window.fdecSaveMasterCatalog = async function(items){
   try{
@@ -11970,8 +12027,13 @@ window.fdecSaveEquipMaster = async function(base, upserts, deletes){
     return { ok:true, items: items };
   }catch(err){ console.warn("equipment master save failed", err); return { ok:false, error:"Could not save the master equipment list (" + ((err && err.code) || "error") + ")." }; }
 };
-window.__fdecMasterLoaded = false; window.__fdecMasterCatalog = null;
-(async function(){ try{ window.__fdecMasterCatalog = await window.fdecLoadMasterCatalog(); }catch(_){} window.__fdecMasterLoaded = true; })();
+window.__fdecMasterLoaded = false; window.__fdecMasterCatalog = null; window.__fdecMasterIncreases = {};
+(async function(){
+  try{ window.__fdecMasterCatalog = await window.fdecLoadMasterCatalog(); }catch(_){}
+  window.__fdecMasterLoaded = true;
+  /* Run any due scheduled price increase (one-time, with an admin confirm). */
+  try{ await window.fdecApplyScheduledPriceIncrease(); }catch(_){}
+})();
 
 /* ---- Shared master VERBIAGE list (config/verbiageMaster) ----
    Stores custom verbiage lines added by users so they persist for everyone on
